@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1821">
+<meta name="theme-color" content="#0e1821" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#dbe4ec" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="light dark">
 <title>Rechen-Tauziehen · Mathespiele</title>
 <meta name="description" content="Zwei Spieler rechnen gleichzeitig um die Wette – jede richtige Antwort zieht das Seil zu sich.">
 <link rel="stylesheet" href="../../gemeinsam/stil.css">
@@ -140,7 +142,7 @@ function buildRope(steps){
   for(let i=-steps;i<=steps;i++){const x=500+i*LINE/steps;el('line',{x1:x,y1:150,x2:x,y2:i%steps===0?166:158,stroke:'#6f8599','stroke-width':i===0?3:2},svg);}
   el('line',{x1:500-LINE,y1:6,x2:500-LINE,y2:166,stroke:COL.A[0],'stroke-width':5},svg);
   el('line',{x1:500+LINE,y1:6,x2:500+LINE,y2:166,stroke:COL.B[0],'stroke-width':5},svg);
-  el('line',{x1:500,y1:6,x2:500,y2:146,stroke:'#fff','stroke-width':2,'stroke-dasharray':'6 6',opacity:.5},svg);
+  el('line',{x1:500,y1:6,x2:500,y2:146,'stroke-width':2,'stroke-dasharray':'6 6',opacity:.6},svg).style.stroke='var(--page-muted)';
   fitRope();
   const mv=el('g',{id:'moving'},svg);
   el('line',{x1:-3000,y1:98,x2:4000,y2:98,stroke:'#c9a36a','stroke-width':7},mv);
@@ -243,7 +245,7 @@ function startClock(){
 function renderClock(){
   const s=Math.ceil(G.timeLeft/1000), c=$('#clock');
   c.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-  c.style.color=s<=15?'var(--gold)':'';
+  c.style.color=s<=15?'var(--page-warn)':'';
 }
 function banner(txt,bg){const b=$('#banner');b.textContent=txt;b.style.background=bg;b.classList.add('show');}
 function hideBanner(){$('#banner').classList.remove('show');}
