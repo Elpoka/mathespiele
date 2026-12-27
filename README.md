@@ -2,7 +2,7 @@
 
 Kleine Spiele zum Üben im Mathematikunterricht. Sie laufen direkt im Browser auf Handy, Tablet, Computer oder Beamer. Man braucht keine Anmeldung, keine Installation und keinen Server mit Datenbank.
 
-**Direkt spielen:** https://elpoka.github.io/mathespiele/ (funktioniert, sobald GitHub Pages eingeschaltet ist, siehe unten)
+**Spielen:** Den ganzen Ordner auf einen Webserver legen (z. B. den Schul-Webspace) und die `index.html` aufrufen. Zum Ausprobieren reicht es auch, `index.html` per Doppelklick im Browser zu öffnen.
 
 ## Spiele
 
@@ -34,13 +34,13 @@ spiele/kopfrechnen-kicker/?arten=plaw,neg&stufe=3&zeit=5&gleich=draw&fest=1
 | `gleich` | `draw` Unentschieden · `golden` Verlängerung |
 | `fest` | `1` = Einstellungen für Schüler gesperrt |
 
-## Veröffentlichen mit GitHub Pages
+## Veröffentlichen
 
-1. Im Repository auf **Settings → Pages** gehen.
-2. Bei *Build and deployment* die Option **Deploy from a branch** wählen, dann Branch `main` und Ordner `/ (root)` einstellen und speichern.
-3. Nach ein bis zwei Minuten ist die Seite unter `https://elpoka.github.io/mathespiele/` erreichbar.
+**Auf einem eigenen Webserver oder Schul-Webspace:** Den kompletten Ordner hochladen. Es braucht weder PHP noch eine Datenbank. Die Startseite ist dann z. B. unter `https://www.meine-schule.de/mathespiele/` erreichbar.
 
-Die Dateien laufen genauso auf jedem anderen Webserver, zum Beispiel auf dem Schul-Webspace. Dafür einfach den ganzen Ordner hochladen.
+**Mit GitHub Pages:** Das geht nur bei einem öffentlichen Repository oder mit einem kostenpflichtigen GitHub-Konto. Dafür unter *Settings → Pages* die Option *Deploy from a branch* wählen, dann `main` und `/ (root)` einstellen. Die Seite liegt danach unter `https://elpoka.github.io/mathespiele/`.
+
+Link und QR-Code im Kopfrechnen-Kicker nehmen automatisch die Adresse, unter der das Spiel aufgerufen wurde.
 
 ## Ein neues Spiel hinzufügen
 
