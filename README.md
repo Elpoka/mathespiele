@@ -63,7 +63,14 @@ spiele/
 
 ## Lizenz
 
-[MIT](LICENSE). Der eingebaute QR-Code-Generator stammt von Kazuhiko Arase ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)) und steht ebenfalls unter der MIT-Lizenz.
+© 2026 [Elpoka](https://github.com/Elpoka), lizenziert unter [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.de) (vollständiger Text in [`LICENSE`](LICENSE)).
+
+- **Erlaubt:** nutzen, kopieren, verändern und weitergeben, solange es nicht kommerziell ist.
+- **Bedingung:** Nenne den Ausgangsautor, verlinke Original und Lizenz und gib an, ob du etwas verändert hast.
+
+Vorschlag für die Nennung: „Mathespiele“ von Elpoka, https://github.com/Elpoka/mathespiele, CC BY-NC 4.0
+
+Ausgenommen ist der eingebaute QR-Code-Generator von Kazuhiko Arase ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)). Er steht unter der MIT-Lizenz, siehe [`QRCODE-LIZENZ.txt`](QRCODE-LIZENZ.txt).
 
 ## KI-Hinweis
 
