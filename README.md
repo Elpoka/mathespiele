@@ -64,3 +64,11 @@ spiele/
 ## Lizenz
 
 [MIT](LICENSE). Der eingebaute QR-Code-Generator stammt von Kazuhiko Arase ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)) und steht ebenfalls unter der MIT-Lizenz.
+
+## KI-Hinweis
+
+**Dieses Projekt wurde mit KI generiert.**
+
+## Kaffee spendieren
+
+Gefallen dir die Spiele? Dann freue ich mich über einen Kaffee: **[ko-fi.com/elpoka](https://ko-fi.com/elpoka)**
