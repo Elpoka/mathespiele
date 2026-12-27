@@ -1,10 +1,12 @@
 /*
   Mathespiele – Kurzlinks über einen eigenen YOURLS-Server (optional)
-  · Adresse der yourls-api.php, Signatur, Präfix und Gültigkeit stehen NUR im Browser dieses Geräts (localStorage).
-    Sie kommen nie in eine Datei oder ins Repository.
-  · Angelegte Kurzlinks merkt sich das Gerät, damit derselbe Link nicht doppelt angelegt wird.
-  · Die Anfragen laufen per JSONP (Skript-Anfrage) und brauchen kein CORS.
-  · Ablauf (optional) braucht das YOURLS-Plugin „Expiry“: Nach Ablauf leitet der Kurzlink auf den normalen Link um.
+  · Auf einem Webspace mit PHP: Der Zugang wird einmal unter „Einstellungen“ auf dem Server gespeichert (server/kurz.php).
+    Danach bekommen alle Geräte und Personen Kurzlinks, ohne Adresse oder Signatur zu sehen.
+  · Ohne PHP (z. B. GitHub Pages) oder solange dort nichts eingerichtet ist: Adresse, Signatur, Präfix und Gültigkeit
+    stehen nur im Browser dieses Geräts (localStorage), die Anfragen laufen per JSONP und brauchen kein CORS.
+  · Die Zugangsdaten kommen nie in eine Datei des Repositorys.
+  · Angelegte Kurzlinks merkt sich das Gerät, damit derselbe Link nicht doppelt angefragt wird.
+  · Ablauf (optional) braucht das YOURLS-Plugin „Expiry“: Nach Ablauf leitet der Kurzlink auf den langen Link um.
 */
 "use strict";
 const MSK = (()=>{
@@ -31,12 +33,28 @@ const MSK = (()=>{
   /* kurzer, fester Fingerabdruck des langen Links → gleicher Link = gleiches Kürzel */
   function hash(s){ let h=0x811c9dc5; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h.toString(36).padStart(6,'0').slice(-6); }
 
+  /* Schnittstelle auf dem eigenen Server, Pfad ausgehend von dieser Datei */
+  const SERVER = new URL('../server/kurz.php', document.currentScript.src).href;
+  let stand = null;                                   // {an, passwort, prefix, tage} oder {fehlt:true}
+  async function ruf(d){
+    let r, j;
+    try{ r = await fetch(SERVER, d ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(d)} : {cache:'no-store'}); }catch(e){ throw new Error('Der Server ist nicht erreichbar.'); }
+    try{ j = await r.json(); }catch(e){ throw new Error('Dafür muss auf dem Server PHP laufen.'); }
+    if(!j.ok) throw new Error(j.fehler||'Unbekannter Fehler');
+    return j;
+  }
+
   return {
     KEY,
+    /* einmal je Seite nachsehen, ob der Server Kurzlinks anlegt */
+    async lade(neu){ if(!stand||neu||stand.fehlt) try{ stand = await ruf(); }catch(e){ stand = {fehlt:true}; } return stand; },
+    zentral(){ return !!(stand&&stand.an); },
+    async setzen(d){ const j = await ruf(Object.assign({a:'setzen'},d)); await this.lade(true); return j; },
+    async loeschen(pw){ await ruf({a:'loeschen',pw}); await this.lade(true); },
     cfg(){ const o=load(); return {api:o.api||'', sig:o.sig||'', prefix:o.prefix||'ms-', tage:+o.tage||0}; },
     setCfg(c){ const o=load(); Object.assign(o,{api:c.api.trim(), sig:c.sig.trim(), prefix:(c.prefix||'').trim()||'ms-', tage:Math.max(0,Math.min(3650,parseInt(c.tage,10)||0))}); return save(o); },
     clearCfg(){ const o=load(); delete o.api; delete o.sig; return save(o); },
-    ready(){ const c=this.cfg(); return !!(c.api && c.sig); },
+    ready(){ if(this.zentral()) return true; const c=this.cfg(); return !!(c.api && c.sig); },
     links(){ return load().links || {}; },
     get(longUrl){ return this.links()[longUrl] || null; },
     remove(longUrl){ const o=load(); if(o.links){ delete o.links[longUrl]; save(o); } },
@@ -50,6 +68,11 @@ const MSK = (()=>{
     },
     /* Kurzlink für longUrl anlegen (oder vorhandenen mit gleichem Kürzel wiederverwenden) */
     async create(spiel, longUrl, title){
+      if(this.zentral()){
+        const j = await ruf({a:'neu', url:longUrl, spiel:slug(spiel), titel:title||''}), e = {s:j.s, spiel, titel:title||'', t:Date.now()};
+        if(j.ab) e.ab = j.ab*1000; if(j.hinweis) e.abFehler = j.hinweis;
+        const o = load(); o.links = o.links||{}; o.links[longUrl] = e; save(o); return e;
+      }
       const cfg = this.cfg(), kw = this.keyword(spiel,longUrl);
       let r = await jsonp(cfg, {action:'shorturl', url:longUrl, keyword:kw, title:title||''});
       let short = '';

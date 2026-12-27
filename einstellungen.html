@@ -27,6 +27,8 @@ main{max-width:820px;margin:0 auto;padding:clamp(12px,3vw,28px);display:flex;fle
 .kl .long{grid-column:1/-1;color:var(--muted);font-size:.78rem;word-break:break-all}
 .kl button{background:var(--panel2);color:var(--text);border:none;border-radius:8px;padding:6px 10px}
 .mut{color:var(--muted)}
+.stand{font-weight:700;border-left:4px solid var(--gold);padding:4px 0 4px 12px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -38,12 +40,15 @@ main{max-width:820px;margin:0 auto;padding:clamp(12px,3vw,28px);display:flex;fle
   <section class="card">
     <h2>✂️ Kurzlinks (YOURLS)</h2>
     <p>Wenn du einen eigenen <b>YOURLS</b>-Server betreibst, legt der Dialog „Link &amp; QR-Code für Schüler“ in jedem Spiel automatisch einen Kurzlink an. Der QR-Code wird dadurch einfacher und lässt sich leichter abtippen. Im Dialog kannst du zwischen normalem Link und Kurzlink umschalten.</p>
-    <p>Adresse und <b>Signatur</b> bleiben <b>nur in diesem Browser auf diesem Gerät</b>. Sie kommen nie ins Repository. Die fertigen Kurzlinks funktionieren für alle, anlegen kann man sie aber nur auf einem Gerät mit Signatur.</p>
+    <p class="stand" id="stand" role="status">Wird geprüft …</p>
+    <p class="nurserver" hidden>Trage den Zugang <b>einmal</b> ein. Danach bekommen alle, die ein Spiel öffnen, auf jedem Gerät automatisch Kurzlinks. Adresse und Signatur liegen nur auf deinem Webserver. Andere sehen sie nicht und können damit nur Links auf diese Spiele kürzen.</p>
+    <p class="nurlokal" hidden>Adresse und <b>Signatur</b> bleiben <b>nur in diesem Browser auf diesem Gerät</b>. Die fertigen Kurzlinks funktionieren für alle, anlegen kann man sie aber nur auf einem Gerät mit Signatur. Auf einem Webspace mit PHP lässt sich der Zugang einmal für alle speichern.</p>
     <div class="kf">
       <label class="wide">Adresse der YOURLS-API<input id="kapi" type="text" inputmode="url" spellcheck="false" placeholder="https://kurz.example.de/yourls-api.php" autocomplete="off"></label>
       <label class="wide">Signatur (Token aus YOURLS → Tools)<input id="ksig" type="password" spellcheck="false" autocomplete="off" placeholder="z. B. 1a2b3c4d5e"></label>
       <label>Präfix für Kürzel<input id="kpre" type="text" spellcheck="false" placeholder="ms-" autocomplete="off"></label>
       <label>Gültig für … Tage (leer = unbefristet)<input id="kdays" type="number" min="1" max="3650" inputmode="numeric" placeholder="unbefristet"></label>
+      <label class="wide nurserver" hidden><span id="kpwt">Passwort</span><input id="kpw" type="password" autocomplete="current-password"></label>
     </div>
     <p class="mut" style="font-size:.88rem">Ein Kürzel sieht z.&nbsp;B. so aus: <code id="kex">ms-rechenturm-k3x9a1</code>. Gleiche Einstellungen ergeben immer dasselbe Kürzel, es entstehen also keine doppelten Kurzlinks. Ein <b>Ablauf</b> braucht das YOURLS-Plugin „Expiry“. Nach Ablauf leitet der Kurzlink auf den langen Link um, er funktioniert also weiter, nur nicht mehr verkürzt.</p>
     <div class="actions" style="justify-content:flex-start">
@@ -51,7 +56,7 @@ main{max-width:820px;margin:0 auto;padding:clamp(12px,3vw,28px);display:flex;fle
       <button class="btn sec" id="kclr">Zugangsdaten von diesem Gerät löschen</button>
     </div>
     <p class="note" id="knote"></p>
-    <p class="mut" style="font-size:.85rem">Die Anfragen laufen als Skriptanfrage (JSONP) und brauchen kein CORS. Läuft dein YOURLS über HTTPS, muss auch die Spieleseite über HTTPS geöffnet sein, etwa über GitHub Pages.</p>
+    <p class="mut nurlokal" hidden style="font-size:.85rem">Die Anfragen laufen als Skriptanfrage (JSONP) und brauchen kein CORS. Läuft dein YOURLS über HTTPS, muss auch die Spieleseite über HTTPS geöffnet sein, etwa über GitHub Pages.</p>
   </section>
 
   <section class="card">
@@ -66,8 +71,17 @@ main{max-width:820px;margin:0 auto;padding:clamp(12px,3vw,28px);display:flex;fle
 "use strict";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function fill(){const c=MSK.cfg();$('kapi').value=c.api;$('ksig').value=c.sig;$('kpre').value=c.prefix;$('kdays').value=c.tage||'';ex();}
-function store(){MSK.setCfg({api:$('kapi').value,sig:$('ksig').value,prefix:$('kpre').value,tage:$('kdays').value});ex();}
+let server=false;                                    // true: Zugang liegt auf dem Server, false: nur in diesem Browser
+async function fill(){
+  const S=await MSK.lade(true), c=MSK.cfg(), an=MSK.zentral(); server=!S.fehlt;
+  document.querySelectorAll('.nurserver').forEach(e=>e.hidden=!server); document.querySelectorAll('.nurlokal').forEach(e=>e.hidden=server);
+  $('stand').textContent=!server?'Hier läuft kein PHP. Der Zugang gilt deshalb nur in diesem Browser.':an?'Eingerichtet. Kurzlinks funktionieren auf allen Geräten, du musst nichts mehr eintragen.':c.api?'Noch nicht für alle eingerichtet. Die Zugangsdaten aus diesem Browser sind schon eingetragen, es fehlt nur das Passwort.':'Noch nicht eingerichtet.';
+  $('kapi').value=an?'':c.api; $('ksig').value=an?'':c.sig; $('kpre').value=an?S.prefix:c.prefix; $('kdays').value=(an?S.tage:c.tage)||'';
+  $('kapi').placeholder=an?'gespeichert, leer lassen zum Behalten':'https://kurz.example.de/yourls-api.php'; $('ksig').placeholder=an?'gespeichert, leer lassen zum Behalten':'z. B. 1a2b3c4d5e';
+  $('kpwt').textContent=S.passwort===false?'Neues Passwort vergeben (mindestens 8 Zeichen, zum späteren Ändern)':'Passwort';
+  $('ktest').textContent=server?'Testen und speichern':'Verbindung testen'; $('kclr').textContent=server?'Zugang vom Server löschen':'Zugangsdaten von diesem Gerät löschen'; $('kclr').hidden=server&&!an; ex();
+}
+function store(){ if(server){ ex(); return; } MSK.setCfg({api:$('kapi').value,sig:$('ksig').value,prefix:$('kpre').value,tage:$('kdays').value});ex();}
 function ex(){$('kex').textContent=($('kpre').value.trim()||'ms-')+'rechenturm-k3x9a1';}
 function note(t,ok){const n=$('knote');n.textContent=t;n.className='note '+(ok?'ok':'bad');}
 function list(){
@@ -79,12 +93,25 @@ function list(){
 }
 ['kapi','ksig','kpre','kdays'].forEach(id=>$(id).addEventListener('input',store));
 $('ktest').addEventListener('click',async()=>{
+  if(server){
+    if(!$('kpw').value){note('Gib das Passwort ein.',false);$('kpw').focus();return;}
+    const b=$('ktest'); b.disabled=true; note('Verbindung wird getestet …',true);
+    try{const j=await MSK.setzen({api:$('kapi').value,sig:$('ksig').value,prefix:$('kpre').value,tage:$('kdays').value,pw:$('kpw').value});
+      MSK.clearCfg(); $('kpw').value=''; await fill(); note('Gespeichert. Die Verbindung steht, in YOURLS liegen '+j.links+' Links.',true);}
+    catch(e){note(e.message,false);} b.disabled=false; return;
+  }
   store(); if(!MSK.ready()){note('Bitte Adresse und Signatur eintragen.',false);return;}
   note('Teste …',true);
   try{const st=await MSK.test();note('Verbindung steht'+(st&&st.total_links!=null?` (${st.total_links} Links auf dem Server).`:'.'),true);}
   catch(e){note(e.message,false);}
 });
-$('kclr').addEventListener('click',()=>{MSK.clearCfg();fill();note('Adresse und Signatur wurden von diesem Gerät gelöscht.',true);});
+$('kclr').addEventListener('click',async()=>{
+  if(server){
+    if(!$('kpw').value){note('Gib das Passwort ein.',false);$('kpw').focus();return;}
+    if(!confirm('Danach entstehen auf keinem Gerät mehr neue Kurzlinks. Vorhandene funktionieren weiter. Zugang löschen?')) return;
+    try{await MSK.loeschen($('kpw').value);$('kpw').value='';await fill();note('Der Zugang ist vom Server gelöscht.',true);}catch(e){note(e.message,false);} return;
+  }
+  MSK.clearCfg();fill();note('Adresse und Signatur wurden von diesem Gerät gelöscht.',true);});
 $('klist').addEventListener('click',async e=>{
   const c=e.target.closest('[data-c]'),x=e.target.closest('[data-x]');
   if(c){const s=MSK.get(c.dataset.c).s;try{await navigator.clipboard.writeText(s);c.textContent='Kopiert ✓';}catch(er){prompt('Kurzlink:',s);}}

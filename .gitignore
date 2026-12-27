@@ -1,0 +1,4 @@
+# Zugang und Zähler bleiben auf dem Server
+server/daten/*
+!server/daten/.htaccess
+server/passwort.php

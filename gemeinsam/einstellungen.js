@@ -55,7 +55,7 @@ const ME = {
      opt.check()    → Fehlermeldung oder ''
      opt.noLock     → kein Haken „sperren“ (Link ist ohnehin fest)
      opt.spiel      → Name des Spiels (für Kurzlink-Kürzel und -Titel)
-     Kurzlinks (YOURLS) gibt es, wenn sie auf diesem Gerät eingerichtet sind (kurzlinks.js). */
+     Kurzlinks (YOURLS) gibt es, wenn sie auf dem Server oder auf diesem Gerät eingerichtet sind (kurzlinks.js). */
   teilen(opt){
     let d = document.getElementById('meShare');
     if(!d){
@@ -112,8 +112,10 @@ const ME = {
       let b=null; try{ b=localStorage.getItem('mathespiele-base-'+location.pathname); }catch(e){}
       base.value = b || (location.protocol.startsWith('http') ? location.origin+location.pathname : '');
     }
-    ME._update();
+    const mitK = typeof MSK!=='undefined';
+    ME._update(mitK);
     d.classList.remove('hidden');
+    if(mitK) MSK.lade().then(()=>ME._update());
   },
   /* langen Link bauen, Kurzlink suchen oder anlegen, Anzeige und QR-Code aktualisieren */
   _update(tippend){

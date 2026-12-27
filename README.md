@@ -54,13 +54,15 @@ Die Lehrkraft legt ein **Lösungswort** fest (3–24 Buchstaben). Jeder Buchstab
 Wer einen eigenen [YOURLS](https://yourls.org)-Server betreibt, bekommt im Dialog „Link & QR-Code für Schüler“ automatisch einen **Kurzlink**. Der QR-Code wird dadurch einfacher und lässt sich leichter abtippen.
 
 1. Auf der Startseite ganz unten **„⚙ Einstellungen (Kurzlinks)“** öffnen.
-2. Die Adresse der `yourls-api.php` und die Signatur (YOURLS → Tools) eintragen und „Verbindung testen“ wählen. Optional lassen sich Präfix und Gültigkeit in Tagen einstellen.
-3. Ab jetzt legt der Teilen-Dialog jedes Spiels den Kurzlink selbst an. Im Dialog lässt sich zwischen **normalem Link** und **Kurzlink** umschalten, und der QR-Code, das gespeicherte Bild sowie die Beamer-Ansicht nutzen jeweils den gewählten Link.
+2. Die Adresse der `yourls-api.php`, die Signatur (YOURLS → Tools) und ein Passwort eintragen und „Testen und speichern“ wählen. Optional lassen sich Präfix und Gültigkeit in Tagen einstellen.
+3. Das ist nur **einmal** nötig. Danach legt der Teilen-Dialog jedes Spiels auf allen Geräten und für alle den Kurzlink selbst an. Im Dialog lässt sich zwischen **normalem Link** und **Kurzlink** umschalten, und der QR-Code, das gespeicherte Bild sowie die Beamer-Ansicht nutzen jeweils den gewählten Link.
 
-- Adresse und Signatur bleiben **nur im Browser dieses Geräts** und kommen nie ins Repository. Die Kurzlinks selbst funktionieren für alle.
+- Dafür braucht der Webspace **PHP ab 7.4** mit cURL und Schreibrechte für `server/daten`. Der Zugang liegt nur dort und wird nie an den Browser geschickt.
+- `server/kurz.php` kürzt ausschließlich Links auf diese Spiele, höchstens 200 neue am Tag.
+- Beim ersten Einrichten wird das Passwort vergeben. Vergessen? `server/daten/passwort.php` löschen.
+- **Ohne PHP**, etwa auf GitHub Pages, gelten Adresse und Signatur wie bisher nur im Browser des jeweiligen Geräts. Die Anfragen laufen dann per JSONP und brauchen kein CORS. Läuft YOURLS über HTTPS, muss auch die Spieleseite über HTTPS geöffnet sein.
 - Gleiche Einstellungen ergeben immer dasselbe Kürzel (z. B. `ms-rechenturm-k3x9a1`), es entstehen also keine doppelten Kurzlinks.
 - Für die **Gültigkeit** braucht es das YOURLS-Plugin „Expiry“. Nach Ablauf leitet der Kurzlink auf den langen Link um.
-- Die Anfragen laufen per JSONP und brauchen kein CORS. Läuft YOURLS über HTTPS, muss auch die Spieleseite über HTTPS geöffnet sein, etwa über GitHub Pages.
 
 ## Link-Parameter
 
@@ -87,7 +89,7 @@ spiele/rechenturm/?arten=mul,div,pow&stufe=2&steigern=1&fest=1
 
 **Mit GitHub Pages:** Unter *Settings → Pages* die Option *Deploy from a branch* wählen, dann `main` und `/ (root)` einstellen. Nach ein bis zwei Minuten ist die Seite unter https://elpoka.github.io/mathespiele/ erreichbar.
 
-**Auf einem eigenen Webserver oder Schul-Webspace:** Den kompletten Ordner hochladen. Es braucht weder PHP noch eine Datenbank.
+**Auf einem eigenen Webserver oder Schul-Webspace:** Den kompletten Ordner hochladen. Die Spiele brauchen weder PHP noch eine Datenbank. PHP ist nur für Kurzlinks nötig, die für alle Geräte gelten sollen. Beim Aktualisieren den Ordner `server/daten` nicht löschen.
 
 Link und QR-Code in den Spielen übernehmen automatisch die Adresse, unter der das Spiel aufgerufen wurde. Zum Ausprobieren reicht es auch, `index.html` per Doppelklick im Browser zu öffnen.
 
@@ -105,7 +107,7 @@ Link und QR-Code in den Spielen übernehmen automatisch die Adresse, unter der d
    `aufgaben.js` liefert Aufgaben (`makeTask`) und die 9 Antworten (`makeChoices`). `einstellungen.js` liefert die Auswahl der Aufgabenarten, das Lesen der Link-Parameter und den Teilen-Dialog mit QR-Code.
 3. In [`spiele.js`](spiele.js) einen Eintrag ergänzen. Die Startseite zeigt das Spiel dann automatisch an und filtert nach Spielform.
 
-Alle Spiele laufen ohne Internetverbindung und schicken keine Daten an einen Server. Einstellungen und Rekorde speichert nur der eigene Browser.
+Alle Spiele laufen ohne Internetverbindung und schicken keine Namen und keine Ergebnisse an einen Server. Einstellungen und Rekorde speichert nur der eigene Browser.
 
 ## Ordnerstruktur
 
@@ -119,6 +121,9 @@ gemeinsam/
   kurzlinks.js             Kurzlinks über YOURLS (optional)
   stil.css                 gemeinsames Aussehen
   qrcode.min.js            QR-Code-Generator (MIT-Lizenz)
+server/
+  kurz.php                 Kurzlinks für alle Geräte (optional, PHP)
+  daten/                   YOURLS-Zugang, bleibt auf dem Server
 spiele/
   kopfrechnen-kicker/      index.html, vorschau.svg
   tauziehen/               index.html, vorschau.svg
