@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1821" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#dbe4ec" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Einstellungen · Mathespiele</title>
+<link rel="stylesheet" href="gemeinsam/stil.css">
+<style>
+body{-webkit-user-select:text;user-select:text}
+main{max-width:820px;margin:0 auto;padding:clamp(12px,3vw,28px);display:flex;flex-direction:column;gap:18px}
+.card{width:100%}
+.card h2{font-size:1.25rem}
+.kf{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.kf label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+.kf .wide{grid-column:1/-1}
+@media (max-width:560px){.kf{grid-template-columns:1fr}}
+.note{min-height:1.3em;font-weight:600;margin:10px 0 0}
+.note.ok{color:var(--ok)} .note.bad{color:var(--bad)}
+.kl{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid #33475a}
+.kl:last-child{border-bottom:none}
+.kl b{font-size:.95rem}
+.kl code{color:var(--gold);font-size:.95rem;word-break:break-all}
+.kl .long{grid-column:1/-1;color:var(--muted);font-size:.78rem;word-break:break-all}
+.kl button{background:var(--panel2);color:var(--text);border:none;border-radius:8px;padding:6px 10px}
+.mut{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="./" title="Zur Spieleauswahl">← Spiele</a>
+  <h1>⚙ EINSTELLUNGEN</h1>
+</div>
+<main>
+  <section class="card">
+    <h2>✂️ Kurzlinks (YOURLS)</h2>
+    <p>Wenn du einen eigenen <b>YOURLS</b>-Server betreibst, legt der Dialog „Link &amp; QR-Code für Schüler“ in jedem Spiel automatisch einen Kurzlink an. Der QR-Code wird dadurch einfacher und lässt sich leichter abtippen. Im Dialog kannst du zwischen normalem Link und Kurzlink umschalten.</p>
+    <p>Adresse und <b>Signatur</b> bleiben <b>nur in diesem Browser auf diesem Gerät</b>. Sie kommen nie ins Repository. Die fertigen Kurzlinks funktionieren für alle, anlegen kann man sie aber nur auf einem Gerät mit Signatur.</p>
+    <div class="kf">
+      <label class="wide">Adresse der YOURLS-API<input id="kapi" type="text" inputmode="url" spellcheck="false" placeholder="https://kurz.example.de/yourls-api.php" autocomplete="off"></label>
+      <label class="wide">Signatur (Token aus YOURLS → Tools)<input id="ksig" type="password" spellcheck="false" autocomplete="off" placeholder="z. B. 1a2b3c4d5e"></label>
+      <label>Präfix für Kürzel<input id="kpre" type="text" spellcheck="false" placeholder="ms-" autocomplete="off"></label>
+      <label>Gültig für … Tage (leer = unbefristet)<input id="kdays" type="number" min="1" max="3650" inputmode="numeric" placeholder="unbefristet"></label>
+    </div>
+    <p class="mut" style="font-size:.88rem">Ein Kürzel sieht z.&nbsp;B. so aus: <code id="kex">ms-rechenturm-k3x9a1</code>. Gleiche Einstellungen ergeben immer dasselbe Kürzel, es entstehen also keine doppelten Kurzlinks. Ein <b>Ablauf</b> braucht das YOURLS-Plugin „Expiry“. Nach Ablauf leitet der Kurzlink auf den langen Link um, er funktioniert also weiter, nur nicht mehr verkürzt.</p>
+    <div class="actions" style="justify-content:flex-start">
+      <button class="btn" id="ktest">Verbindung testen</button>
+      <button class="btn sec" id="kclr">Zugangsdaten von diesem Gerät löschen</button>
+    </div>
+    <p class="note" id="knote"></p>
+    <p class="mut" style="font-size:.85rem">Die Anfragen laufen als Skriptanfrage (JSONP) und brauchen kein CORS. Läuft dein YOURLS über HTTPS, muss auch die Spieleseite über HTTPS geöffnet sein, etwa über GitHub Pages.</p>
+  </section>
+
+  <section class="card">
+    <h2>Auf diesem Gerät angelegte Kurzlinks</h2>
+    <div id="klist"></div>
+  </section>
+</main>
+
+<script src="gemeinsam/kurzlinks.js"></script>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fill(){const c=MSK.cfg();$('kapi').value=c.api;$('ksig').value=c.sig;$('kpre').value=c.prefix;$('kdays').value=c.tage||'';ex();}
+function store(){MSK.setCfg({api:$('kapi').value,sig:$('ksig').value,prefix:$('kpre').value,tage:$('kdays').value});ex();}
+function ex(){$('kex').textContent=($('kpre').value.trim()||'ms-')+'rechenturm-k3x9a1';}
+function note(t,ok){const n=$('knote');n.textContent=t;n.className='note '+(ok?'ok':'bad');}
+function list(){
+  const L=MSK.links(), keys=Object.keys(L).sort((a,b)=>L[b].t-L[a].t);
+  $('klist').innerHTML=keys.length?keys.map(u=>{const e=L[u];return `<div class="kl"><div><b>${esc(e.spiel||'')}</b><br><code>${esc(e.s)}</code></div>
+    <button data-c="${esc(u)}">Kopieren</button><button data-x="${esc(u)}" title="Nur aus dieser Liste entfernen – der Kurzlink auf dem Server bleibt">×</button>
+    <div class="long">${esc(new Date(e.t).toLocaleDateString('de-DE'))}${e.ab?' · gültig bis '+esc(new Date(e.ab).toLocaleDateString('de-DE')):''} · ${esc(u)}</div></div>`;}).join('')
+    :'<p class="mut">Noch keine. Kurzlinks entstehen im Dialog „Link &amp; QR-Code für Schüler“ der Spiele.</p>';
+}
+['kapi','ksig','kpre','kdays'].forEach(id=>$(id).addEventListener('input',store));
+$('ktest').addEventListener('click',async()=>{
+  store(); if(!MSK.ready()){note('Bitte Adresse und Signatur eintragen.',false);return;}
+  note('Teste …',true);
+  try{const st=await MSK.test();note('Verbindung steht'+(st&&st.total_links!=null?` (${st.total_links} Links auf dem Server).`:'.'),true);}
+  catch(e){note(e.message,false);}
+});
+$('kclr').addEventListener('click',()=>{MSK.clearCfg();fill();note('Adresse und Signatur wurden von diesem Gerät gelöscht.',true);});
+$('klist').addEventListener('click',async e=>{
+  const c=e.target.closest('[data-c]'),x=e.target.closest('[data-x]');
+  if(c){const s=MSK.get(c.dataset.c).s;try{await navigator.clipboard.writeText(s);c.textContent='Kopiert ✓';}catch(er){prompt('Kurzlink:',s);}}
+  if(x){MSK.remove(x.dataset.x);list();}
+});
+fill(); list();
+})();
+</script>
+</body>
+</html>

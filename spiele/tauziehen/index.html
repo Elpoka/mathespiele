@@ -109,6 +109,7 @@
 <script src="../../gemeinsam/qrcode.min.js"></script>
 <script src="../../gemeinsam/aufgaben.js"></script>
 <script src="../../gemeinsam/einstellungen.js"></script>
+<script src="../../gemeinsam/kurzlinks.js"></script>
 <script>
 (()=>{
 "use strict";
@@ -310,7 +311,7 @@ function init(){
   $('#btnSettings').addEventListener('click',()=>{$('#over').classList.add('hidden');openSetup();});
   $('#btnRematch').addEventListener('click',()=>{$('#over').classList.add('hidden');start(lastCfg);});
   $('#btnShare').addEventListener('click',()=>ME.teilen({
-    dateiname:'rechen-tauziehen',
+    dateiname:'rechen-tauziehen', spiel:'Rechen-Tauziehen',
     summary:()=>{const c=readCfg();return c.cats.length?summary(c):'– keine Aufgabenart ausgewählt –';},
     check:()=>readCfg().cats.length?'':'Bitte zuerst mindestens eine Aufgabenart auswählen.',
     params:()=>{const c=readCfg();return new URLSearchParams({arten:c.cats.join(','),stufe:c.level,laenge:c.steps,zeit:c.minutes});}

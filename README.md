@@ -49,6 +49,19 @@ Die Lehrkraft legt ein **Lösungswort** fest (3–24 Buchstaben). Jeder Buchstab
 - **Papierversion:** Es lassen sich Stationskarten (Aufgabe mit 9 Antworten und Buchstaben), ein Laufzettel und ein Lösungsblatt für die Lehrkraft drucken.
 - Mit „🔀 Andere Aufgaben“ würfelt man neue Aufgaben bei gleichen Einstellungen.
 
+### Kurzlinks (YOURLS, optional)
+
+Wer einen eigenen [YOURLS](https://yourls.org)-Server betreibt, bekommt im Dialog „Link & QR-Code für Schüler“ automatisch einen **Kurzlink**. Der QR-Code wird dadurch einfacher und lässt sich leichter abtippen.
+
+1. Auf der Startseite ganz unten **„⚙ Einstellungen (Kurzlinks)“** öffnen.
+2. Die Adresse der `yourls-api.php` und die Signatur (YOURLS → Tools) eintragen und „Verbindung testen“ wählen. Optional lassen sich Präfix und Gültigkeit in Tagen einstellen.
+3. Ab jetzt legt der Teilen-Dialog jedes Spiels den Kurzlink selbst an. Im Dialog lässt sich zwischen **normalem Link** und **Kurzlink** umschalten, und der QR-Code, das gespeicherte Bild sowie die Beamer-Ansicht nutzen jeweils den gewählten Link.
+
+- Adresse und Signatur bleiben **nur im Browser dieses Geräts** und kommen nie ins Repository. Die Kurzlinks selbst funktionieren für alle.
+- Gleiche Einstellungen ergeben immer dasselbe Kürzel (z. B. `ms-rechenturm-k3x9a1`), es entstehen also keine doppelten Kurzlinks.
+- Für die **Gültigkeit** braucht es das YOURLS-Plugin „Expiry“. Nach Ablauf leitet der Kurzlink auf den langen Link um.
+- Die Anfragen laufen per JSONP und brauchen kein CORS. Läuft YOURLS über HTTPS, muss auch die Spieleseite über HTTPS geöffnet sein, etwa über GitHub Pages.
+
 ## Link-Parameter
 
 Ein Link kann die Einstellungen auch direkt vorgeben, zum Beispiel:
@@ -87,6 +100,7 @@ Link und QR-Code in den Spielen übernehmen automatisch die Adresse, unter der d
    <script src="../../gemeinsam/qrcode.min.js"></script>
    <script src="../../gemeinsam/aufgaben.js"></script>
    <script src="../../gemeinsam/einstellungen.js"></script>
+   <script src="../../gemeinsam/kurzlinks.js"></script>
    ```
    `aufgaben.js` liefert Aufgaben (`makeTask`) und die 9 Antworten (`makeChoices`). `einstellungen.js` liefert die Auswahl der Aufgabenarten, das Lesen der Link-Parameter und den Teilen-Dialog mit QR-Code.
 3. In [`spiele.js`](spiele.js) einen Eintrag ergänzen. Die Startseite zeigt das Spiel dann automatisch an und filtert nach Spielform.
@@ -97,10 +111,12 @@ Alle Spiele laufen ohne Internetverbindung und schicken keine Daten an einen Ser
 
 ```
 index.html                 Startseite mit Spieleauswahl
+einstellungen.html         Kurzlinks (YOURLS) einrichten
 spiele.js                  Liste der Spiele
 gemeinsam/
   aufgaben.js              Aufgabengenerator und 3×3-Antworten
   einstellungen.js         Aufgabenauswahl, Link-Parameter, Link & QR-Code
+  kurzlinks.js             Kurzlinks über YOURLS (optional)
   stil.css                 gemeinsames Aussehen
   qrcode.min.js            QR-Code-Generator (MIT-Lizenz)
 spiele/

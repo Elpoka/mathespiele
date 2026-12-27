@@ -146,6 +146,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.4vmi
 <script src="../../gemeinsam/qrcode.min.js"></script>
 <script src="../../gemeinsam/aufgaben.js"></script>
 <script src="../../gemeinsam/einstellungen.js"></script>
+<script src="../../gemeinsam/kurzlinks.js"></script>
 <script>
 (()=>{
 "use strict";
@@ -372,7 +373,7 @@ function init(){
   });
   $('#btnCancel').addEventListener('click',()=>{$('#setup').classList.add('hidden');pause(false);});
   $('#btnShare').addEventListener('click',()=>ME.teilen({
-    dateiname:'rechenrallye', noLock:true,
+    dateiname:'rechenrallye', spiel:'Rechenrallye', noLock:true,
     summary:()=>{const c=readCfg();return `${[...c.word].filter(isLetter).length} Stationen · ${c.cats.length?ME.summary(c):'–'}${c.feedback?' · Sofort-Rückmeldung':''} (Lösungswort ist im Link versteckt)`;},
     check:()=>validate(readCfg()),
     params:()=>{const c=readCfg();const p=new URLSearchParams({arten:c.cats.join(','),stufe:c.level,s:c.seed,w:encWord(c.word,c.seed)});if(c.feedback)p.set('rm','1');return p;}

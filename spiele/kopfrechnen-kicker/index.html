@@ -235,24 +235,6 @@ table.stats td:first-child{text-align:left;font-weight:700}
   </div>
 </div>
 
-<!-- Link & QR-Code für Schüler -->
-<div class="modal hidden" id="share">
-  <div class="card">
-    <h2>🔗 Link &amp; QR-Code für Schüler</h2>
-    <p>Wer diesen Link öffnet, spielt mit genau diesen Einstellungen:<br><b id="shareSummary"></b></p>
-    <label class="f" for="baseUrl">Adresse des Spiels auf deinem Server</label>
-    <input type="text" id="baseUrl" spellcheck="false" placeholder="https://www.meine-schule.de/kicker/kopfrechnen-kicker.html">
-    <div class="err" id="shareWarn"></div>
-    <div class="chips" style="margin:4px 0 12px"><label><input type="checkbox" id="chkLock" checked> Einstellungen für Schüler sperren (nur Namen änderbar)</label></div>
-    <div class="linkrow"><input type="text" id="shareUrl" readonly><button class="btn sec" id="btnCopy">Kopieren</button></div>
-    <div class="qrbox"><canvas id="qrCanvas" width="10" height="10"></canvas></div>
-    <div class="actions"><button class="btn sec" id="btnQrPng">QR-Code als Bild speichern</button><button class="btn sec" id="btnQrBig">Groß anzeigen (Beamer)</button><button class="btn" id="btnShareClose">Fertig</button></div>
-  </div>
-</div>
-<div class="modal hidden qrbig" id="qrBig" title="Klicken zum Schließen">
-  <div class="qrbigcard"><canvas id="qrBigCanvas" width="10" height="10"></canvas><div id="qrBigText"></div><small>Klicken oder tippen zum Schließen</small></div>
-</div>
-
 <!-- Spielende -->
 <div class="modal hidden" id="over">
   <div class="card">
@@ -265,6 +247,8 @@ table.stats td:first-child{text-align:left;font-weight:700}
 
 <script src="../../gemeinsam/qrcode.min.js"></script>
 <script src="../../gemeinsam/aufgaben.js"></script>
+<script src="../../gemeinsam/einstellungen.js"></script>
+<script src="../../gemeinsam/kurzlinks.js"></script>
 <script>
 "use strict";
 /* =========================================================
@@ -608,59 +592,12 @@ function applyUrlParams(){
     $('#fixedInfo').innerHTML='📌 <b>Festgelegt von deiner Lehrkraft:</b><br>'+esc(summary(readCfg()));
   }
 }
-function defaultBase(){
-  try{const b=localStorage.getItem('kopfrechnenkicker-base');if(b)return b;}catch(e){}
-  return location.protocol.startsWith('http')?location.origin+location.pathname:'';
-}
-function shareUrl(){
-  const c=readCfg(), base=$('#baseUrl').value.trim();
-  const q=new URLSearchParams({arten:c.cats.join(','),stufe:c.level,zeit:c.minutes,gleich:c.drawMode});
-  if($('#chkLock').checked) q.set('fest','1');
-  return base?base.split('?')[0].split('#')[0]+'?'+q.toString().replace(/%2C/g,','):'';
-}
-function drawQr(canvas,text,px){
-  const qr=qrcode(0,'M'); qr.addData(text); qr.make();
-  const n=qr.getModuleCount(), m=4, size=(n+2*m)*px;
-  canvas.width=canvas.height=size;
-  const g=canvas.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,size,size); g.fillStyle='#000';
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++) if(qr.isDark(r,c)) g.fillRect((c+m)*px,(r+m)*px,px,px);
-}
-function updateShare(){
-  const c=readCfg(), warn=$('#shareWarn'), url=shareUrl();
-  $('#shareSummary').textContent=c.cats.length?summary(c):'– keine Aufgabenart ausgewählt –';
-  warn.textContent='';
-  const base=$('#baseUrl').value.trim();
-  if(!c.cats.length) warn.textContent='Bitte zuerst mindestens eine Aufgabenart auswählen.';
-  else if(!base) warn.textContent='Bitte die Adresse eintragen, unter der das Spiel auf deinem Server liegt.';
-  else if(!/^https?:\/\//i.test(base)) warn.textContent='Die Adresse muss mit http:// oder https:// beginnen – sonst können die Schüler sie nicht öffnen.';
-  const ok=c.cats.length&&url&&/^https?:\/\//i.test(base);
-  $('#shareUrl').value=ok?url:'';
-  $('#qrCanvas').style.visibility=ok?'visible':'hidden';
-  ['#btnCopy','#btnQrPng','#btnQrBig'].forEach(id=>$(id).disabled=!ok);
-  if(ok){ drawQr($('#qrCanvas'),url,8); try{localStorage.setItem('kopfrechnenkicker-base',base);}catch(e){} }
-}
-$('#btnShare').addEventListener('click',()=>{
-  if(!$('#baseUrl').value) $('#baseUrl').value=defaultBase();
-  updateShare(); $('#share').classList.remove('hidden');
-});
-$('#baseUrl').addEventListener('input',updateShare);
-$('#chkLock').addEventListener('change',updateShare);
-$('#btnShareClose').addEventListener('click',()=>$('#share').classList.add('hidden'));
-$('#btnCopy').addEventListener('click',async()=>{
-  const u=$('#shareUrl').value; if(!u) return;
-  try{await navigator.clipboard.writeText(u);}catch(e){$('#shareUrl').select();document.execCommand('copy');}
-  $('#btnCopy').textContent='Kopiert ✓'; setTimeout(()=>$('#btnCopy').textContent='Kopieren',1500);
-});
-$('#btnQrPng').addEventListener('click',()=>{
-  const u=$('#shareUrl').value; if(!u) return;
-  const cv=document.createElement('canvas'); drawQr(cv,u,16);
-  const a=document.createElement('a'); a.download='kopfrechnen-kicker-qr.png'; a.href=cv.toDataURL('image/png'); a.click();
-});
-$('#btnQrBig').addEventListener('click',()=>{
-  const u=$('#shareUrl').value; if(!u) return;
-  drawQr($('#qrBigCanvas'),u,12); $('#qrBigText').textContent=u; $('#qrBig').classList.remove('hidden');
-});
-$('#qrBig').addEventListener('click',()=>$('#qrBig').classList.add('hidden'));
+$('#btnShare').addEventListener('click',()=>ME.teilen({
+  dateiname:'kopfrechnen-kicker', spiel:'Kopfrechnen-Kicker',
+  summary:()=>{const c=readCfg();return c.cats.length?summary(c):'– keine Aufgabenart ausgewählt –';},
+  check:()=>readCfg().cats.length?'':'Bitte zuerst mindestens eine Aufgabenart auswählen.',
+  params:()=>{const c=readCfg();return new URLSearchParams({arten:c.cats.join(','),stufe:c.level,zeit:c.minutes,gleich:c.drawMode});}
+}));
 
 $('#selTime').addEventListener('change',()=>{if(!S||!S.running)$('#clock').textContent=$('#selTime').value+':00';});
 buildField(); loadCfg(); applyUrlParams(); $('#clock').textContent=$('#selTime').value+':00'; placeBall('A',0,true); $("#turn").textContent="Bereit?";

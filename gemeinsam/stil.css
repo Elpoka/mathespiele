@@ -38,7 +38,7 @@ button:disabled{opacity:.45;cursor:default}
 .card p b{color:var(--text)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 label.f{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
-input[type=text],input[type=number],select{width:100%;padding:10px;border-radius:10px;border:2px solid var(--line);background:#0d1720;color:var(--text);font-size:1rem}
+input[type=text],input[type=number],input[type=password],select{width:100%;padding:10px;border-radius:10px;border:2px solid var(--line);background:#0d1720;color:var(--text);font-size:1rem}
 input.nA{border-color:var(--blue)} input.nB{border-color:var(--red)}
 fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 14px;padding:10px 12px}
 legend{color:var(--muted);font-size:.85rem;padding:0 6px}
