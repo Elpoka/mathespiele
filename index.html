@@ -44,11 +44,12 @@ footer a{color:var(--muted)}
   <p>Kleine Spiele zum Üben im Mathematikunterricht. Sie laufen direkt im Browser – auf Handy, Tablet, Computer oder am Beamer, ohne Anmeldung und ohne Installation.</p>
 </header>
 <main>
-  <div class="filter" id="filter" aria-label="Nach Thema filtern"></div>
+  <div class="filter" id="filter" aria-label="Nach Spielform filtern"></div>
   <div class="grid" id="grid"></div>
 </main>
 <footer>
-  Es werden keine Daten an einen Server geschickt. Einstellungen merkt sich nur der eigene Browser.
+  Es werden keine Daten an einen Server geschickt. Einstellungen und Rekorde merkt sich nur der eigene Browser.<br>
+  <a href="https://github.com/Elpoka/mathespiele">Quelltext auf GitHub</a>
 </footer>
 
 <script src="spiele.js"></script>
@@ -59,14 +60,15 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 let thema = null;
 
 function renderFilter(){
-  const alle = [...new Set(spiele.flatMap(s => s.themen || []))];
+  // Filter nach Spielform (zu zweit, allein, Gruppen) – erst ab 2 Formen sinnvoll
+  const alle = [...new Set(spiele.map(s => s.form).filter(Boolean))];
   const box = document.getElementById("filter");
-  if (spiele.length < 2) { box.hidden = true; return; }   // Filter erst sinnvoll ab 2 Spielen
+  if (alle.length < 2) { box.hidden = true; return; }
   box.innerHTML = [`<button data-t="" class="${thema ? "" : "on"}">Alle</button>`]
     .concat(alle.map(t => `<button data-t="${esc(t)}" class="${t === thema ? "on" : ""}">${esc(t)}</button>`)).join("");
 }
 function renderGrid(){
-  const liste = spiele.filter(s => !thema || (s.themen || []).includes(thema));
+  const liste = spiele.filter(s => !thema || s.form === thema);
   document.getElementById("grid").innerHTML = liste.map(s => `
     <a class="card" href="${esc(s.pfad)}">
       <div class="pic">${s.vorschau ? `<img src="${esc(s.vorschau)}" alt="">` : "<span>🎲</span>"}</div>
@@ -78,8 +80,7 @@ function renderGrid(){
         <span class="play">Spielen ▶</span>
       </div>
     </a>`).join("")
-    + (thema ? "" : `<div class="card soon">Weitere Spiele folgen …</div>`)
-    + (liste.length ? "" : `<p class="empty">Zu diesem Thema gibt es noch kein Spiel.</p>`);
+    + (liste.length ? "" : `<p class="empty">Dafür gibt es noch kein Spiel.</p>`);
 }
 document.getElementById("filter").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;

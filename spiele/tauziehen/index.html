@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1821">
+<title>Rechen-Tauziehen · Mathespiele</title>
+<meta name="description" content="Zwei Spieler rechnen gleichzeitig um die Wette – jede richtige Antwort zieht das Seil zu sich.">
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<style>
+/* Seil oben, darunter zwei Spielerhälften */
+.arena{flex:none;padding:clamp(4px,1vmin,10px) 0 0;overflow:hidden}
+#rope{display:block;width:100%;height:clamp(80px,19vh,190px);overflow:visible}
+#moving{transition:transform .35s cubic-bezier(.3,.8,.4,1)}
+.players{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,1.4vmin,16px);padding:clamp(6px,1.4vmin,16px)}
+.side{container-type:inline-size;min-height:0;min-width:0;display:flex;flex-direction:column;gap:clamp(4px,1vmin,10px);
+  background:var(--panel);border-radius:16px;padding:clamp(8px,1.6vmin,16px);border:clamp(3px,.5vmin,4px) solid;overflow:hidden;position:relative}
+.side.A{border-color:var(--blue)} .side.B{border-color:var(--red)}
+.side .who{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:clamp(.85rem,6cqw,1.3rem);
+  padding:.3em .6em;border-radius:12px;white-space:nowrap}
+.side.A .who{background:var(--blue)} .side.B .who{background:var(--red)}
+.who .nm{overflow:hidden;text-overflow:ellipsis}
+.who .pts{font-variant-numeric:tabular-nums}
+.side .task{flex:none;font-size:clamp(1.1rem,11cqw,3rem);min-height:1.4em}
+.side .task.eq{font-size:clamp(1rem,8cqw,2.4rem)}
+.side .feedback{flex:none;font-size:clamp(.75rem,4.6cqw,1.05rem)}
+.side .choices{flex:1;min-height:0}
+.side.pulled{animation:pulled .35s}
+@keyframes pulled{40%{transform:scale(1.015)}}
+.penalty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  font-weight:900;font-size:clamp(1rem,8cqw,2.2rem);color:var(--bad);text-shadow:0 2px 10px #000}
+.penalty[hidden]{display:none}
+.banner{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:15;font-size:clamp(1.6rem,7vmin,4.5rem);font-weight:900;
+  padding:.2em .7em;border-radius:20px;color:#fff;text-shadow:0 3px 0 #0006;pointer-events:none;opacity:0;transition:opacity .3s}
+.banner.show{opacity:1}
+@media (max-height:520px){.topbar h1{display:none}}
+</style>
+</head>
+<body class="app">
+
+<div class="topbar">
+  <a href="../../" title="Zur Spieleauswahl">← Spiele</a>
+  <h1>🪢 RECHEN-TAUZIEHEN</h1>
+  <span class="grow"></span>
+  <span class="stat" id="clock">3:00</span>
+  <button class="small" id="btnMenu">Neues Spiel</button>
+</div>
+
+<div class="arena"><svg id="rope" viewBox="0 0 1000 170" aria-label="Seil"></svg></div>
+
+<div class="players">
+  <section class="side A" id="sideA">
+    <div class="who"><span class="nm" id="nmA">Blau</span><span class="pts" id="ptsA">0</span></div>
+    <div class="task" id="taskA">&nbsp;</div>
+    <div class="feedback" id="fbA"></div>
+    <div class="choices" id="chA"></div>
+    <div class="penalty" id="penA" hidden></div>
+  </section>
+  <section class="side B" id="sideB">
+    <div class="who"><span class="nm" id="nmB">Rot</span><span class="pts" id="ptsB">0</span></div>
+    <div class="task" id="taskB">&nbsp;</div>
+    <div class="feedback" id="fbB"></div>
+    <div class="choices" id="chB"></div>
+    <div class="penalty" id="penB" hidden></div>
+  </section>
+</div>
+<div class="banner" id="banner"></div>
+
+<!-- Einstellungen -->
+<div class="modal" id="setup">
+  <div class="card">
+    <h2>🪢 Rechen-Tauziehen</h2>
+    <p>Zwei Spieler, ein Gerät, <b>beide gleichzeitig</b>: Links rechnet Blau, rechts Rot. Jede richtige Antwort zieht das Seil einen Schritt zu dir. Wer die Markierung über die eigene Linie zieht, gewinnt.<br>
+    Bei einer falschen Antwort hast du <b>2 Sekunden Strafzeit</b>, wildes Raten lohnt sich also nicht. Ist die Zeit um, gewinnt die Seite, auf der die Markierung steht.</p>
+    <div class="row">
+      <div><label class="f" for="inA">Spieler Blau (links)</label><input type="text" id="inA" class="nA" maxlength="16" value="Blau"></div>
+      <div><label class="f" for="inB">Spieler Rot (rechts)</label><input type="text" id="inB" class="nB" maxlength="16" value="Rot"></div>
+    </div>
+    <div class="fixedinfo" id="fixedInfo" hidden></div>
+    <div id="cfgArea">
+      <div id="auswahl"></div>
+      <div class="row">
+        <div><label class="f" for="selLen">Seillänge (richtige Antworten Vorsprung zum Sieg)</label>
+          <select id="selLen"><option value="5">kurz – 5</option><option value="8" selected>mittel – 8</option><option value="12">lang – 12</option></select></div>
+        <div><label class="f" for="selTime">Spielzeit</label>
+          <select id="selTime"><option value="2">2 Minuten</option><option value="3" selected>3 Minuten</option><option value="5">5 Minuten</option></select></div>
+      </div>
+    </div>
+    <div class="chips" style="margin-bottom:14px"><label><input type="checkbox" id="chkSound" checked> Töne</label></div>
+    <p class="kbhint" style="font-size:.85rem">Tastatur: Blau mit <b>Q W E / A S D / Y X C</b>, Rot mit <b>U I O / J K L / M , .</b> oder dem Ziffernblock.</p>
+    <div class="err" id="err"></div>
+    <div class="actions"><button class="btn sec" id="btnShare">🔗 Link &amp; QR-Code für Schüler</button><span class="spacer"></span>
+      <button class="btn sec" id="btnCancel" style="display:none">Weiterspielen</button><button class="btn" id="btnStart">Los!</button></div>
+  </div>
+</div>
+
+<!-- Spielende -->
+<div class="modal hidden" id="over">
+  <div class="card">
+    <div class="big-emoji" id="overEmoji">🏆</div>
+    <h2 id="winText" style="text-align:center"></h2>
+    <table class="stats" id="statTable"></table>
+    <div class="actions"><a class="btn sec" href="../../">Alle Spiele</a><button class="btn sec" id="btnSettings">Einstellungen</button><button class="btn" id="btnRematch">Revanche</button></div>
+  </div>
+</div>
+
+<script src="../../gemeinsam/qrcode.min.js"></script>
+<script src="../../gemeinsam/aufgaben.js"></script>
+<script src="../../gemeinsam/einstellungen.js"></script>
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const KEY='mathespiele-tauziehen';
+const PENALTY=2000;                       // Strafzeit nach falscher Antwort
+const LINE=280;                           // Abstand Mitte → Siegeslinie im Bild
+const KEYS={A:['q','w','e','a','s','d','y','x','c'],B:['u','i','o','j','k','l','m',',','.']};
+const KEYS_ALT={A:{z:6},B:{}};            // englische Tastatur: Z statt Y
+const NUMPAD=['7','8','9','4','5','6','1','2','3'];
+const COL={A:['#2f6fde','#1b4597'],B:['#e0413a','#9e2520']};
+let G=null, lastCfg=null, LOCKED=false;
+
+/* ---------- Seil zeichnen ---------- */
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function figure(g,x,team,lean){
+  const [c1,c2]=COL[team], d=team==='A'?-1:1;   // lehnt sich vom Seil weg
+  const f=el('g',{},g);
+  el('line',{x1:x,y1:118,x2:x+d*lean,y2:82,stroke:c2,'stroke-width':10,'stroke-linecap':'round'},f);      // Körper
+  el('line',{x1:x,y1:118,x2:x-d*14,y2:148,stroke:c2,'stroke-width':8,'stroke-linecap':'round'},f);        // Beine
+  el('line',{x1:x,y1:118,x2:x+d*12,y2:148,stroke:c2,'stroke-width':8,'stroke-linecap':'round'},f);
+  el('line',{x1:x+d*lean*.7,y1:92,x2:x-d*18,y2:100,stroke:c1,'stroke-width':7,'stroke-linecap':'round'},f); // Arme zum Seil
+  el('circle',{cx:x+d*(lean+5),cy:70,r:13,fill:c1,stroke:c2,'stroke-width':3},f);                         // Kopf
+}
+function buildRope(steps){
+  const svg=$('#rope'); svg.innerHTML='';
+  el('rect',{x:-3000,y:146,width:7000,height:24,fill:'#2a3a28'},svg);
+  el('rect',{x:-3000,y:0,width:2500-LINE+1000,height:146,fill:COL.A[0],opacity:.13},svg);
+  el('rect',{x:500+LINE,y:0,width:3000,height:146,fill:COL.B[0],opacity:.13},svg);
+  for(let i=-steps;i<=steps;i++){const x=500+i*LINE/steps;el('line',{x1:x,y1:150,x2:x,y2:i%steps===0?166:158,stroke:'#6f8599','stroke-width':i===0?3:2},svg);}
+  el('line',{x1:500-LINE,y1:6,x2:500-LINE,y2:166,stroke:COL.A[0],'stroke-width':5},svg);
+  el('line',{x1:500+LINE,y1:6,x2:500+LINE,y2:166,stroke:COL.B[0],'stroke-width':5},svg);
+  el('line',{x1:500,y1:6,x2:500,y2:146,stroke:'#fff','stroke-width':2,'stroke-dasharray':'6 6',opacity:.5},svg);
+  fitRope();
+  const mv=el('g',{id:'moving'},svg);
+  el('line',{x1:-3000,y1:98,x2:4000,y2:98,stroke:'#c9a36a','stroke-width':7},mv);
+  el('line',{x1:-3000,y1:98,x2:4000,y2:98,stroke:'#8a6a3d','stroke-width':7,'stroke-dasharray':'3 9'},mv);
+  [350,300,250].forEach((x,i)=>figure(mv,x,'A',12+i*2));
+  [650,700,750].forEach((x,i)=>figure(mv,x,'B',12+i*2));
+  el('path',{d:'M492 98 L508 98 L504 132 L496 132 Z',fill:'#ffd84d',stroke:'#7a5f00','stroke-width':2},mv);   // Markierung
+  el('circle',{cx:500,cy:98,r:9,fill:'#ffd84d',stroke:'#7a5f00','stroke-width':2},mv);
+}
+/* schmale Bildschirme: nur den mittleren Bereich zeigen, damit das Seil groß bleibt */
+function fitRope(){
+  const svg=$('#rope'), w=svg.clientWidth||1000, h=svg.clientHeight||170;
+  const vw=Math.max(2*LINE+60,Math.min(1000,170*w/h));
+  svg.setAttribute('viewBox',`${500-vw/2} 0 ${vw} 170`);
+}
+addEventListener('resize',fitRope);
+function moveRope(){ $('#moving').style.transform=`translateX(${G.pos*LINE/G.steps}px)`; }
+
+/* ---------- Spieler ---------- */
+function newTask(t){
+  const P=G.p[t];
+  P.task=makeTask(G.cats,G.level,G.used);
+  P.choices=makeChoices(P.task);
+  P.locked=false;
+  const tk=$('#task'+t); tk.innerHTML=MS.taskHtml(P.task); tk.className='task'+(P.task.eq?' eq':'');
+  $('#fb'+t).textContent=''; $('#fb'+t).className='feedback';
+  const keys=KEYS[t];
+  const box=$('#ch'+t); box.className='choices';
+  box.innerHTML=P.choices.map((v,i)=>`<button data-i="${i}"><small>${keys[i].toUpperCase()}</small>${MS.fmt(v)}</button>`).join('');
+}
+function choose(t,i){
+  if(!G||!G.running||G.paused) return;
+  const P=G.p[t]; if(P.locked||i<0||i>8) return;
+  P.locked=true;
+  const v=P.choices[i], btns=[...$('#ch'+t).children], ok=v===P.task.answer;
+  btns[P.choices.indexOf(P.task.answer)].classList.add('right');
+  if(!ok) btns[i].classList.add('wrong');
+  $('#ch'+t).classList.add('done');
+  const gap=$('#task'+t+' .gap'); if(gap) gap.textContent=MS.fmt(v);
+  const g=G;
+  if(ok){
+    P.ok++; $('#pts'+t).textContent=P.ok;
+    G.pos+= t==='A'?-1:1; moveRope(); ME.ton('pull',G.sound);
+    const side=$('#side'+t); side.classList.remove('pulled'); void side.offsetWidth; side.classList.add('pulled');
+    $('#fb'+t).className='feedback ok'; $('#fb'+t).textContent='Zieh! 💪';
+    if(Math.abs(G.pos)>=G.steps){ finish(t); return; }
+    setTimeout(()=>{ if(G===g&&G.running) newTask(t); },450);
+  }else{
+    P.bad++; ME.ton('bad',G.sound);
+    $('#fb'+t).className='feedback bad'; $('#fb'+t).innerHTML='Richtig: '+MS.solution(P.task);
+    const pen=$('#pen'+t); const end=performance.now()+PENALTY;
+    pen.hidden=false;
+    const tick=()=>{ if(G!==g||!G.running){pen.hidden=true;return;}
+      const left=end-performance.now();
+      if(left<=0){ pen.hidden=true; newTask(t); return; }
+      pen.textContent=`⛔ Strafzeit ${Math.ceil(left/1000)} s`; requestAnimationFrame(tick); };
+    tick();
+  }
+}
+function bindInput(){
+  ['A','B'].forEach(t=>{
+    // pointerdown statt click: beide können gleichzeitig tippen
+    $('#ch'+t).addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();choose(t,+b.dataset.i);});
+  });
+  document.addEventListener('keydown',e=>{
+    if(!$('#setup').classList.contains('hidden')||!$('#over').classList.contains('hidden')) return;
+    const k=e.key.toLowerCase();
+    let i=KEYS.A.indexOf(k); if(i<0&&k in KEYS_ALT.A) i=KEYS_ALT.A[k];
+    if(i>=0){ choose('A',i); return; }
+    i=KEYS.B.indexOf(k); if(i<0&&e.code&&e.code.startsWith('Numpad')) i=NUMPAD.indexOf(e.key);
+    if(i>=0) choose('B',i);
+  });
+}
+
+/* ---------- Ablauf ---------- */
+let clockId=null;
+function start(cfg){
+  lastCfg=cfg;
+  G={...cfg,pos:0,used:new Set(),running:true,paused:false,timeLeft:cfg.minutes*60000,
+     p:{A:{ok:0,bad:0,locked:true},B:{ok:0,bad:0,locked:true}}};
+  $('#nmA').textContent=cfg.names.A; $('#nmB').textContent=cfg.names.B;
+  $('#ptsA').textContent='0'; $('#ptsB').textContent='0';
+  $('#penA').hidden=$('#penB').hidden=true;
+  buildRope(cfg.steps); moveRope();
+  banner('3 … 2 … 1 … Zieht!','#24374a');
+  const g=G;
+  setTimeout(()=>{ if(G!==g) return; hideBanner(); newTask('A'); newTask('B'); startClock(); },1300);
+}
+function startClock(){
+  clearInterval(clockId); let last=performance.now(); const g=G; renderClock();
+  clockId=setInterval(()=>{
+    const now=performance.now(), dt=now-last; last=now;
+    if(G!==g||!G.running){clearInterval(clockId);return;}
+    if(G.paused) return;
+    G.timeLeft-=dt;
+    if(G.timeLeft<=0){ G.timeLeft=0; renderClock(); finish(G.pos<0?'A':G.pos>0?'B':null,true); return; }
+    renderClock();
+  },200);
+}
+function renderClock(){
+  const s=Math.ceil(G.timeLeft/1000), c=$('#clock');
+  c.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  c.style.color=s<=15?'var(--gold)':'';
+}
+function banner(txt,bg){const b=$('#banner');b.textContent=txt;b.style.background=bg;b.classList.add('show');}
+function hideBanner(){$('#banner').classList.remove('show');}
+function finish(w,timeUp){
+  G.running=false; clearInterval(clockId);
+  ['A','B'].forEach(t=>{$('#ch'+t).classList.add('locked');$('#pen'+t).hidden=true;});
+  ME.ton('win',G.sound);
+  if(w) banner(`${timeUp?'Zeit um! ':''}${G.names[w]} gewinnt!`,COL[w][0]); else banner('Zeit um – Unentschieden!','#24374a');
+  setTimeout(()=>{
+    hideBanner();
+    $('#overEmoji').textContent=w?'🏆':'🤝';
+    $('#winText').textContent=w?`${G.names[w]} gewinnt${timeUp?' nach Zeit':''}!`:'Unentschieden!';
+    const row=t=>{const P=G.p[t],n=P.ok+P.bad;return `<tr><td style="color:${COL[t][0]}">● ${MS.esc(G.names[t])}</td><td>${P.ok}</td><td>${P.bad}</td><td>${n?Math.round(P.ok/n*100):0} %</td></tr>`;};
+    $('#statTable').innerHTML='<tr><th></th><th>Richtig</th><th>Falsch</th><th>Quote</th></tr>'+row('A')+row('B');
+    $('#over').classList.remove('hidden');
+  },1800);
+}
+
+/* ---------- Einstellungen ---------- */
+function readCfg(){
+  const a=ME.readAuswahl();
+  return {names:{A:$('#inA').value.trim()||'Blau',B:$('#inB').value.trim()||'Rot'},cats:a.cats,level:a.level,
+          steps:+$('#selLen').value,minutes:+$('#selTime').value,sound:$('#chkSound').checked};
+}
+function summary(c){return `${ME.summary(c)} · Seillänge ${c.steps} · ${c.minutes} Minuten`;}
+function openSetup(){
+  if(G&&G.running) G.paused=true;
+  $('#btnCancel').style.display=(G&&G.running)?'':'none';
+  $('#err').textContent=''; $('#setup').classList.remove('hidden');
+}
+function init(){
+  const saved=ME.load(KEY)||{};
+  ME.renderAuswahl($('#auswahl'),saved);
+  if(saved.names){$('#inA').value=saved.names.A;$('#inB').value=saved.names.B;}
+  if([5,8,12].includes(saved.steps)) $('#selLen').value=saved.steps;
+  if([2,3,5].includes(saved.minutes)) $('#selTime').value=saved.minutes;
+  if(typeof saved.sound==='boolean') $('#chkSound').checked=saved.sound;
+  const u=ME.fromUrl();
+  if(u){
+    ME.renderAuswahl($('#auswahl'),u);
+    if([5,8,12].includes(+u.q.get('laenge'))) $('#selLen').value=u.q.get('laenge');
+    if([2,3,5].includes(+u.q.get('zeit'))) $('#selTime').value=u.q.get('zeit');
+    if(u.fest){
+      LOCKED=true; $('#cfgArea').hidden=true; $('#btnShare').style.display='none';
+      $('#fixedInfo').hidden=false; $('#fixedInfo').innerHTML='📌 <b>Festgelegt von deiner Lehrkraft:</b><br>'+MS.esc(summary(readCfg()));
+    }
+  }
+  $('#clock').textContent=$('#selTime').value+':00';
+  $('#selTime').addEventListener('change',()=>{if(!G||!G.running)$('#clock').textContent=$('#selTime').value+':00';});
+  buildRope(+$('#selLen').value);
+  bindInput();
+  $('#btnStart').addEventListener('click',()=>{
+    const c=readCfg();
+    if(!c.cats.length){$('#err').textContent='Bitte mindestens eine Aufgabenart auswählen.';return;}
+    if(!LOCKED) ME.save(KEY,c); else ME.save(KEY,{...(ME.load(KEY)||{}),names:c.names,sound:c.sound});
+    if(G) G.running=false;
+    $('#setup').classList.add('hidden'); $('#over').classList.add('hidden');
+    ME.ton('ok',c.sound); start(c);
+  });
+  $('#btnCancel').addEventListener('click',()=>{$('#setup').classList.add('hidden');if(G&&G.running)G.paused=false;});
+  $('#btnMenu').addEventListener('click',openSetup);
+  $('#btnSettings').addEventListener('click',()=>{$('#over').classList.add('hidden');openSetup();});
+  $('#btnRematch').addEventListener('click',()=>{$('#over').classList.add('hidden');start(lastCfg);});
+  $('#btnShare').addEventListener('click',()=>ME.teilen({
+    dateiname:'rechen-tauziehen',
+    summary:()=>{const c=readCfg();return c.cats.length?summary(c):'– keine Aufgabenart ausgewählt –';},
+    check:()=>readCfg().cats.length?'':'Bitte zuerst mindestens eine Aufgabenart auswählen.',
+    params:()=>{const c=readCfg();return new URLSearchParams({arten:c.cats.join(','),stufe:c.level,laenge:c.steps,zeit:c.minutes});}
+  }));
+}
+init();
+// für Tests
+window.__tz={get G(){return G;},choose};
+})();
+</script>
+</body>
+</html>

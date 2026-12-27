@@ -2,63 +2,112 @@
 
 Kleine Spiele zum Üben im Mathematikunterricht. Sie laufen direkt im Browser auf Handy, Tablet, Computer oder Beamer. Man braucht keine Anmeldung, keine Installation und keinen Server mit Datenbank.
 
-**Spielen:** Den ganzen Ordner auf einen Webserver legen (z. B. den Schul-Webspace) und die `index.html` aufrufen. Zum Ausprobieren reicht es auch, `index.html` per Doppelklick im Browser zu öffnen.
+**Direkt spielen:** https://elpoka.github.io/mathespiele/
 
 ## Spiele
 
-| Spiel | Themen | Spieler |
+| Spiel | Form | Kurz erklärt |
 |---|---|---|
-| [Kopfrechnen-Kicker](spiele/kopfrechnen-kicker/) | Multiplizieren, Dividieren, Potenzen, Potenzgesetze, Wurzeln, Punkt vor Strich, negative Zahlen | 2 an einem Gerät |
+| [Kopfrechnen-Kicker](spiele/kopfrechnen-kicker/) | 2 Spieler, abwechselnd | Richtige Antworten spielen den Ball bis ins Tor. |
+| [Rechen-Tauziehen](spiele/tauziehen/) | 2 Spieler, gleichzeitig | Jede richtige Antwort zieht das Seil zu dir. |
+| [Rechenturm](spiele/rechenturm/) | allein | Der Turm wächst mit jeder richtigen Antwort, nach 3 Fehlern stürzt er ein. |
+| [Rechenrallye](spiele/rechenrallye/) | Gruppen oder allein, auch auf Papier | Jede Station liefert einen Buchstaben des Lösungsworts. |
+
+Alle Spiele nutzen dieselben Aufgabenarten: Multiplizieren, Dividieren, Potenzen ausrechnen, Potenzgesetze (vereinfachen), Wurzeln, Punkt vor Strich und negative Zahlen, jeweils in drei Stufen. Alle Ergebnisse sind ganze Zahlen. Zu jeder Aufgabe gibt es 9 Antworten zur Auswahl (3×3), die falschen sind typische Fehler.
+
+In jedem Spiel erzeugt **„Link & QR-Code für Schüler“** einen Link mit den gewählten Einstellungen. Er lässt sich kopieren, als QR-Code-Bild speichern oder groß am Beamer zeigen. Auf Wunsch sind die Einstellungen für die Schüler gesperrt.
 
 ### Kopfrechnen-Kicker
 
-Das Spiel zeigt einen Tischkicker von oben. Wer eine Aufgabe richtig löst, spielt den Ball zur nächsten eigenen Reihe: Torwart → Abwehr → Mittelfeld → Sturm → Tor. Nach einer falschen Antwort oder einem Tor bekommt der gegnerische Torwart den Ball.
+Das Spiel zeigt einen Tischkicker von oben. Wer richtig antwortet, spielt den Ball zur nächsten eigenen Reihe: Torwart → Abwehr → Mittelfeld → Sturm → Tor. Nach einer falschen Antwort oder einem Tor bekommt der gegnerische Torwart den Ball.
 
-- Zu jeder Aufgabe gibt es 9 Antworten zur Auswahl (3×3). Die falschen Antworten sind typische Fehler.
-- Die Spielzeit beträgt 3, 5, 7 oder 10 Minuten. Am Ende haben beide Spieler gleich viele Angriffe gehabt.
+- Die Spielzeit beträgt 3, 5, 7 oder 10 Minuten. Am Ende haben beide gleich viele Angriffe gehabt.
 - Pro Aufgabe gibt es 45 Sekunden Bedenkzeit, nach 30 Sekunden kommt eine Warnung.
-- Es gibt drei Schwierigkeitsstufen.
-- **Link & QR-Code für Schüler:** Die Lehrkraft legt Aufgabenarten, Stufe und Zeit fest und kann sie für die Schüler sperren.
 
-Ein Link kann die Einstellungen auch direkt vorgeben:
+### Rechen-Tauziehen
+
+Blau rechnet links, Rot rechts, und zwar beide gleichzeitig auf demselben Gerät. Jede richtige Antwort zieht die Markierung einen Schritt zu dir. Wer sie über die eigene Linie zieht, gewinnt. Ist die Zeit um, gewinnt die Seite, auf der die Markierung steht.
+
+- Nach einer falschen Antwort gibt es 2 Sekunden Strafzeit, wildes Raten lohnt sich also nicht.
+- Die Seillänge lässt sich einstellen (5, 8 oder 12 Schritte), die Spielzeit auf 2, 3 oder 5 Minuten.
+- Mit Tastatur spielt Blau auf Q W E / A S D / Y X C, Rot auf U I O / J K L / M , . oder dem Ziffernblock.
+
+### Rechenturm
+
+Jede richtige Antwort setzt einen Block mit dem Ergebnis auf den Turm. Ein Fehler oder eine abgelaufene Bedenkzeit lässt ihn wackeln, nach 3 Fehlern stürzt er ein.
+
+- Alle 10 Blöcke gibt es einen goldenen Block und ein Herz zurück. Auf Wunsch wird es dann eine Stufe schwerer.
+- Die Bedenkzeit beträgt 10, 20 oder 30 Sekunden oder ist ausgeschaltet.
+- Eine Rekordliste (Top 5) wird pro Gerät und Aufgaben-Kombination gespeichert.
+
+### Rechenrallye
+
+Die Lehrkraft legt ein **Lösungswort** fest (3–24 Buchstaben). Jeder Buchstabe ist eine Station. Jede der 9 Antworten gehört zu einem Buchstaben, nur die richtige liefert den passenden.
+
+- Ohne Sofort-Rückmeldung sehen die Schüler erst am Ende, ob alles stimmt: Dann ergibt das Wort Sinn. Falsche Stationen werden rot markiert und lassen sich mit neuen Aufgaben noch einmal lösen.
+- Alle Gruppen mit demselben Link bekommen **dieselben Aufgaben**. Das Lösungswort steht verschlüsselt im Link.
+- **Papierversion:** Es lassen sich Stationskarten (Aufgabe mit 9 Antworten und Buchstaben), ein Laufzettel und ein Lösungsblatt für die Lehrkraft drucken.
+- Mit „🔀 Andere Aufgaben“ würfelt man neue Aufgaben bei gleichen Einstellungen.
+
+## Link-Parameter
+
+Ein Link kann die Einstellungen auch direkt vorgeben, zum Beispiel:
 
 ```
 spiele/kopfrechnen-kicker/?arten=plaw,neg&stufe=3&zeit=5&gleich=draw&fest=1
+spiele/tauziehen/?arten=mul,div&stufe=1&laenge=8&zeit=3&fest=1
+spiele/rechenturm/?arten=mul,div,pow&stufe=2&steigern=1&fest=1
 ```
 
-| Parameter | Werte |
-|---|---|
-| `arten` | `mul` Multiplizieren · `div` Dividieren · `pow` Potenzen ausrechnen · `plaw` Potenzgesetze · `root` Wurzeln · `mix` Punkt vor Strich · `neg` negative Zahlen (mehrere mit Komma) |
-| `stufe` | `1` leicht · `2` mittel · `3` schwer |
-| `zeit` | `3`, `5`, `7`, `10` (Minuten) |
-| `gleich` | `draw` Unentschieden · `golden` Verlängerung |
-| `fest` | `1` = Einstellungen für Schüler gesperrt |
+| Parameter | Spiel | Werte |
+|---|---|---|
+| `arten` | alle | `mul` Multiplizieren · `div` Dividieren · `pow` Potenzen ausrechnen · `plaw` Potenzgesetze · `root` Wurzeln · `mix` Punkt vor Strich · `neg` negative Zahlen (mehrere mit Komma) |
+| `stufe` | alle | `1` leicht · `2` mittel · `3` schwer |
+| `fest` | Kicker, Tauziehen, Turm | `1` = Einstellungen für Schüler gesperrt |
+| `zeit` | Kicker | `3`, `5`, `7`, `10` (Minuten) |
+| `gleich` | Kicker | `draw` Unentschieden · `golden` Verlängerung |
+| `zeit`, `laenge` | Tauziehen | Minuten `2`, `3`, `5` · Seillänge `5`, `8`, `12` |
+| `steigern` | Rechenturm | `1` = alle 10 Blöcke eine Stufe schwerer |
+| `s`, `w`, `rm` | Rechenrallye | Startwert der Aufgaben, verschlüsseltes Lösungswort, `rm=1` Sofort-Rückmeldung (Link am besten im Spiel erzeugen) |
 
 ## Veröffentlichen
 
-**Auf einem eigenen Webserver oder Schul-Webspace:** Den kompletten Ordner hochladen. Es braucht weder PHP noch eine Datenbank. Die Startseite ist dann z. B. unter `https://www.meine-schule.de/mathespiele/` erreichbar.
+**Mit GitHub Pages:** Unter *Settings → Pages* die Option *Deploy from a branch* wählen, dann `main` und `/ (root)` einstellen. Nach ein bis zwei Minuten ist die Seite unter https://elpoka.github.io/mathespiele/ erreichbar.
 
-**Mit GitHub Pages:** Das geht nur bei einem öffentlichen Repository oder mit einem kostenpflichtigen GitHub-Konto. Dafür unter *Settings → Pages* die Option *Deploy from a branch* wählen, dann `main` und `/ (root)` einstellen. Die Seite liegt danach unter `https://elpoka.github.io/mathespiele/`.
+**Auf einem eigenen Webserver oder Schul-Webspace:** Den kompletten Ordner hochladen. Es braucht weder PHP noch eine Datenbank.
 
-Link und QR-Code im Kopfrechnen-Kicker nehmen automatisch die Adresse, unter der das Spiel aufgerufen wurde.
+Link und QR-Code in den Spielen übernehmen automatisch die Adresse, unter der das Spiel aufgerufen wurde. Zum Ausprobieren reicht es auch, `index.html` per Doppelklick im Browser zu öffnen.
 
 ## Ein neues Spiel hinzufügen
 
-1. Einen Ordner `spiele/<name>/` mit einer `index.html` anlegen. Optional kommt dazu ein Vorschaubild `vorschau.svg` (Seitenverhältnis 5:3).
-2. In [`spiele.js`](spiele.js) einen Eintrag ergänzen (Titel, Beschreibung, Pfad, Themen …). Die Startseite zeigt das Spiel dann automatisch an. Ab zwei Spielen erscheint dort auch ein Filter nach Themen.
-3. Im Spiel kann ein Link `../../` zurück zur Spieleauswahl führen.
+1. Einen Ordner `spiele/<name>/` mit einer `index.html` anlegen. Optional kommt ein Vorschaubild `vorschau.svg` dazu (Seitenverhältnis 5:3).
+2. Die gemeinsamen Bausteine einbinden:
+   ```html
+   <link rel="stylesheet" href="../../gemeinsam/stil.css">
+   <script src="../../gemeinsam/qrcode.min.js"></script>
+   <script src="../../gemeinsam/aufgaben.js"></script>
+   <script src="../../gemeinsam/einstellungen.js"></script>
+   ```
+   `aufgaben.js` liefert Aufgaben (`makeTask`) und die 9 Antworten (`makeChoices`). `einstellungen.js` liefert die Auswahl der Aufgabenarten, das Lesen der Link-Parameter und den Teilen-Dialog mit QR-Code.
+3. In [`spiele.js`](spiele.js) einen Eintrag ergänzen. Die Startseite zeigt das Spiel dann automatisch an und filtert nach Spielform.
 
-Jedes Spiel ist eine einzelne HTML-Datei ohne externe Abhängigkeiten. Die Spiele funktionieren deshalb auch offline.
+Alle Spiele laufen ohne Internetverbindung und schicken keine Daten an einen Server. Einstellungen und Rekorde speichert nur der eigene Browser.
 
 ## Ordnerstruktur
 
 ```
-index.html                      Startseite mit Spieleauswahl
-spiele.js                       Liste der Spiele
+index.html                 Startseite mit Spieleauswahl
+spiele.js                  Liste der Spiele
+gemeinsam/
+  aufgaben.js              Aufgabengenerator und 3×3-Antworten
+  einstellungen.js         Aufgabenauswahl, Link-Parameter, Link & QR-Code
+  stil.css                 gemeinsames Aussehen
+  qrcode.min.js            QR-Code-Generator (MIT-Lizenz)
 spiele/
-  kopfrechnen-kicker/
-    index.html                  das Spiel
-    vorschau.svg                Vorschaubild für die Startseite
+  kopfrechnen-kicker/      index.html, vorschau.svg
+  tauziehen/               index.html, vorschau.svg
+  rechenturm/              index.html, vorschau.svg
+  rechenrallye/            index.html, vorschau.svg
 ```
 
 ## Lizenz

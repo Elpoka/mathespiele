@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1821">
+<title>Rechenturm · Mathespiele</title>
+<meta name="description" content="Jede richtige Antwort setzt einen Block auf deinen Turm. Drei Fehler – und er stürzt ein.">
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<style>
+main{flex:1;min-height:0;display:grid;gap:clamp(6px,1.4vmin,16px);padding:clamp(6px,1.4vmin,16px);width:100%;max-width:1600px;margin:0 auto}
+@media (min-aspect-ratio:5/4){main{grid-template-columns:minmax(0,1fr) clamp(260px,36vw,480px);grid-template-rows:minmax(0,1fr)}}
+@media (max-aspect-ratio:5/4){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,42fr) minmax(0,58fr)}}
+
+/* ---------- Turm ---------- */
+.sky{position:relative;min-height:0;border-radius:16px;overflow:hidden;
+  background:linear-gradient(#0f2740,#1d4466 70%,#2c5f82)}
+.sky::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 15%,#ffffff22 0 6%,transparent 7%),
+  radial-gradient(circle at 20% 30%,#ffffff10 0 10%,transparent 11%);pointer-events:none}
+#world{position:absolute;left:0;right:0;bottom:0;height:100%;transition:transform .5s ease}
+.ground{position:absolute;left:0;right:0;bottom:0;height:var(--gh);background:linear-gradient(#3f6b35,#2a4a24);border-top:4px solid #5a8f4a}
+#tower{position:absolute;left:50%;bottom:var(--gh);width:0;transform-origin:50% 100%;transition:transform .4s ease}
+.blk{position:absolute;left:0;height:var(--bh);display:flex;align-items:center;justify-content:center;
+  border-radius:6px;font-weight:800;color:#fff;font-size:calc(var(--bh)*.42);text-shadow:0 1px 2px #0007;
+  box-shadow:inset 0 -5px 0 #0003,inset 0 3px 0 #fff3;font-variant-numeric:tabular-nums;white-space:nowrap;
+  transition:transform .9s cubic-bezier(.4,0,.8,.6),opacity .9s}
+.blk.new{animation:drop .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes drop{from{transform:translateY(calc(var(--bh)*-3));opacity:0}}
+.blk.gold{background:linear-gradient(#ffe680,#d4a800)!important;color:#3a2c00;text-shadow:none}
+#tower.wobble{animation:wobble .6s}
+@keyframes wobble{20%{transform:rotate(var(--tilt)) translateX(-8px)}50%{transform:rotate(calc(var(--tilt)*-1)) translateX(8px)}80%{transform:rotate(var(--tilt)) translateX(-4px)}}
+.hud{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px;font-weight:800;text-shadow:0 2px 4px #0008;pointer-events:none}
+.hud .h{font-size:clamp(1.4rem,5vmin,3rem);line-height:1}
+.hud .s{font-size:clamp(.7rem,2vmin,.95rem);color:#d8e6f2}
+.lives{position:absolute;right:10px;top:10px;font-size:clamp(1.1rem,4vmin,2rem);letter-spacing:.1em;text-shadow:0 2px 4px #0008}
+.msg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(1.2rem,5vmin,3rem);font-weight:900;white-space:nowrap;
+  text-shadow:0 3px 10px #000a;opacity:0;pointer-events:none}
+.msg.show{animation:msg 1.6s ease forwards}
+@keyframes msg{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}80%{opacity:1}100%{opacity:0}}
+
+/* ---------- Aufgabenfeld ---------- */
+.panel{container-type:inline-size;min-height:0;min-width:0;display:flex;flex-direction:column;gap:clamp(4px,1vmin,10px);
+  background:var(--panel);border-radius:16px;padding:clamp(8px,1.6vmin,16px);border:clamp(3px,.5vmin,4px) solid #2a3e52;overflow:hidden}
+.panel.hurry{animation:hurry 1s ease-in-out infinite}
+@keyframes hurry{50%{border-color:var(--gold)}}
+.panel .task{flex:none;font-size:clamp(1.3rem,12cqw,3.2rem);min-height:1.4em}
+.panel .task.eq{font-size:clamp(1.1rem,8cqw,2.6rem)}
+.panel .feedback{flex:none;font-size:clamp(.8rem,4.4cqw,1.1rem)}
+.timebar{flex:none;height:8px;background:#0d1720;border-radius:99px;overflow:hidden}
+.timebar i{display:block;height:100%;width:100%;background:var(--gold);transition:background .3s}
+.timebar.off{visibility:hidden}
+.panel .choices{flex:1;min-height:clamp(120px,24vh,200px)}
+.kbhint{flex:none;color:var(--muted);font-size:.78rem;text-align:center}
+@media (max-height:520px){.topbar h1,.kbhint{display:none}.panel .choices{min-height:0}}
+.hs{width:100%;border-collapse:collapse;margin:4px 0 16px}
+.hs td{padding:5px 8px;border-bottom:1px solid #33475a}
+.hs td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.hs tr.me td{color:var(--gold)}
+</style>
+</head>
+<body class="app">
+
+<div class="topbar">
+  <a href="../../" title="Zur Spieleauswahl">← Spiele</a>
+  <h1>🧱 RECHENTURM</h1>
+  <span class="grow"></span>
+  <span class="stat" id="best">Rekord –</span>
+  <button class="small" id="btnMenu">Neues Spiel</button>
+</div>
+
+<main>
+  <div class="sky" id="sky">
+    <div id="world"><div class="ground"></div><div id="tower"></div></div>
+    <div class="hud"><span class="h" id="height">0</span><span class="s">Blöcke · <span id="lvlInfo">Mittel</span></span></div>
+    <div class="lives" id="lives">❤️❤️❤️</div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <section class="panel" id="panel">
+    <div class="task" id="task">&nbsp;</div>
+    <div class="timebar off" id="timebar"><i></i></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="choices" id="choices"></div>
+    <div class="kbhint">Tastatur: Ziffern 1–9 (Position)</div>
+  </section>
+</main>
+
+<!-- Einstellungen -->
+<div class="modal" id="setup">
+  <div class="card">
+    <h2>🧱 Rechenturm</h2>
+    <p>Jede richtige Antwort setzt einen Block auf deinen Turm. Bei einer falschen Antwort oder wenn die Zeit abläuft, wackelt er. Nach <b>3 Fehlern stürzt er ein</b>.<br>
+    Alle 10 Blöcke gibt es einen goldenen Block, und du bekommst ein verlorenes Herz zurück. Wie hoch schaffst du es?</p>
+    <div class="row">
+      <div><label class="f" for="inName">Dein Name (für die Rekordliste)</label><input type="text" id="inName" maxlength="16" placeholder="Name"></div>
+      <div><label class="f" for="selTime">Bedenkzeit pro Aufgabe</label>
+        <select id="selTime"><option value="10">10 Sekunden</option><option value="20" selected>20 Sekunden</option><option value="30">30 Sekunden</option><option value="0">ohne Zeitlimit</option></select></div>
+    </div>
+    <div class="fixedinfo" id="fixedInfo" hidden></div>
+    <div id="cfgArea">
+      <div id="auswahl"></div>
+      <div class="chips" style="margin-bottom:14px"><label><input type="checkbox" id="chkHarder" checked> Alle 10 Blöcke eine Stufe schwerer (bis „Schwer“)</label></div>
+    </div>
+    <div class="chips" style="margin-bottom:14px"><label><input type="checkbox" id="chkSound" checked> Töne</label></div>
+    <div class="err" id="err"></div>
+    <div class="actions"><button class="btn sec" id="btnShare">🔗 Link &amp; QR-Code für Schüler</button><span class="spacer"></span>
+      <button class="btn sec" id="btnCancel" style="display:none">Weiterspielen</button><button class="btn" id="btnStart">Bauen!</button></div>
+  </div>
+</div>
+
+<!-- Spielende -->
+<div class="modal hidden" id="over">
+  <div class="card">
+    <div class="big-emoji" id="overEmoji">💥</div>
+    <h2 id="overText" style="text-align:center"></h2>
+    <p id="overSub" style="text-align:center"></p>
+    <table class="hs" id="hsTable"></table>
+    <div class="actions"><a class="btn sec" href="../../">Alle Spiele</a><button class="btn sec" id="btnSettings">Einstellungen</button><button class="btn" id="btnAgain">Nochmal bauen</button></div>
+  </div>
+</div>
+
+<script src="../../gemeinsam/qrcode.min.js"></script>
+<script src="../../gemeinsam/aufgaben.js"></script>
+<script src="../../gemeinsam/einstellungen.js"></script>
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const KEY='mathespiele-rechenturm', HSKEY='mathespiele-rechenturm-rekorde';
+const COLORS=['#e0413a','#f08c2e','#e8c53a','#5cbf4a','#2fa8a0','#2f6fde','#7a5ce0','#c74fb5'];
+let G=null, lastCfg=null, LOCKED=false;
+
+/* ---------- Turm-Geometrie ---------- */
+function metrics(){
+  const sky=$('#sky'), h=sky.clientHeight, w=sky.clientWidth;
+  const bh=Math.max(22,Math.min(56,h/9)), gh=Math.max(24,h*.12);
+  sky.style.setProperty('--bh',bh+'px'); sky.style.setProperty('--gh',gh+'px');
+  return {h,w,bh,gh,bw:Math.min(w*.55,320)};
+}
+function layoutTower(){
+  if(!G) return;
+  const m=metrics();
+  G.blocks.forEach((b,i)=>{ b.el.style.bottom=(i*m.bh)+'px'; b.el.style.width=(m.bw*b.wf)+'px'; b.el.style.marginLeft=(-(m.bw*b.wf)/2+b.off*m.bw)+'px'; });
+  // Kamera: oberster Block bleibt im oberen Drittel sichtbar
+  const top=m.gh+G.blocks.length*m.bh, maxVisible=m.h*.62;
+  $('#world').style.transform=`translateY(${Math.max(0,top-maxVisible)}px)`;
+}
+addEventListener('resize',layoutTower);
+function addBlock(value,gold){
+  const el=document.createElement('div');
+  el.className='blk new'+(gold?' gold':'');
+  el.style.background=COLORS[G.blocks.length%COLORS.length];
+  el.textContent=value;
+  const b={el,wf:.78+Math.random()*.22,off:(Math.random()-.5)*.12};
+  G.blocks.push(b); $('#tower').appendChild(el); layoutTower();
+  $('#height').textContent=G.blocks.length;
+}
+function tilt(){
+  const deg=(3-G.lives)*2.2*(G.tiltDir);
+  const t=$('#tower'); t.style.setProperty('--tilt',(deg||2)+'deg');
+  t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble');
+  setTimeout(()=>{ t.style.transform=`rotate(${deg}deg)`; },600);
+}
+function collapse(){
+  const t=$('#tower'); t.classList.remove('wobble');
+  G.blocks.slice().reverse().forEach((b,i)=>{
+    setTimeout(()=>{
+      const dx=(Math.random()-.5)*600, rot=(Math.random()-.5)*540;
+      b.el.style.transform=`translate(${dx}px,${300+Math.random()*300}px) rotate(${rot}deg)`; b.el.style.opacity='0';
+    },i*35);
+  });
+}
+function message(txt,color){const m=$('#msg');m.textContent=txt;m.style.color=color||'#fff';m.classList.remove('show');void m.offsetWidth;m.classList.add('show');}
+
+/* ---------- Ablauf ---------- */
+function start(cfg){
+  lastCfg=cfg;
+  G={...cfg,startLevel:cfg.level,lives:3,blocks:[],used:new Set(),running:true,paused:false,ok:0,bad:0,level:cfg.level,t0:performance.now(),
+     tiltDir:Math.random()<.5?-1:1,locked:true,elapsed:0};
+  $('#tower').innerHTML=''; $('#tower').style.transform=''; $('#world').style.transform='';
+  $('#height').textContent='0'; renderLives(); renderLevel();
+  $('#timebar').classList.toggle('off',!cfg.seconds);
+  renderBest();
+  nextTask();
+}
+function renderLives(){$('#lives').textContent='❤️'.repeat(G.lives)+'🤍'.repeat(3-G.lives);}
+function renderLevel(){$('#lvlInfo').textContent=MS.LVL_NAMES[G.level];}
+function nextTask(){
+  G.task=makeTask(G.cats,G.level,G.used);
+  G.choices=makeChoices(G.task);
+  const tk=$('#task'); tk.innerHTML=MS.taskHtml(G.task); tk.className='task'+(G.task.eq?' eq':'');
+  $('#feedback').textContent=''; $('#feedback').className='feedback';
+  const box=$('#choices'); box.className='choices';
+  box.innerHTML=G.choices.map((v,i)=>`<button data-i="${i}"><small>${i+1}</small>${MS.fmt(v)}</button>`).join('');
+  G.elapsed=0; G.warned=false; $('#panel').classList.remove('hurry');
+  G.locked=false;
+}
+function choose(i){
+  if(!G||!G.running||G.locked||G.paused||i<0||i>8) return;
+  judge(G.choices[i],i);
+}
+function judge(v,i){
+  G.locked=true; $('#panel').classList.remove('hurry');
+  const btns=[...$('#choices').children], ok=v===G.task.answer, g=G;
+  btns[G.choices.indexOf(G.task.answer)].classList.add('right');
+  if(i!=null&&!ok) btns[i].classList.add('wrong');
+  $('#choices').classList.add('done');
+  const gap=$('#task .gap'); if(gap&&v!=null) gap.textContent=MS.fmt(v);
+  if(ok){
+    G.ok++; ME.ton('ok',G.sound);
+    const n=G.blocks.length+1, gold=n%10===0;
+    addBlock(MS.fmt(G.task.answer),gold);
+    $('#feedback').className='feedback ok'; $('#feedback').textContent='Richtig! Block gesetzt.';
+    if(gold){
+      ME.ton('win',G.sound);
+      let t=`🏅 ${n} Blöcke!`;
+      if(G.lives<3){G.lives++;renderLives();t+=' +❤️';}
+      if(G.harder&&G.level<3){G.level++;renderLevel();t+=' Jetzt: '+MS.LVL_NAMES[G.level];}
+      message(t,'#ffd84d');
+      // nach Erholung den Turm wieder etwas geraderücken
+      $('#tower').style.transform=`rotate(${(3-G.lives)*2.2*G.tiltDir}deg)`;
+    }
+    setTimeout(()=>{if(G===g&&G.running)nextTask();},gold?1100:650);
+  }else{
+    G.bad++; G.lives--; renderLives(); ME.ton('bad',G.sound);
+    $('#feedback').className='feedback bad';
+    $('#feedback').innerHTML=(i==null?'⏰ Zeit um! ':'Leider falsch! ')+'Richtig: '+MS.solution(G.task);
+    if(G.lives<=0){ gameOver(); return; }
+    tilt(); message(G.lives===1?'Vorsicht! Letztes Herz':'Der Turm wackelt …','#ff8a80');
+    setTimeout(()=>{if(G===g&&G.running)nextTask();},2300);
+  }
+}
+/* Bedenkzeit */
+let timerId=null;
+function startTimer(){
+  clearInterval(timerId); let last=performance.now();
+  timerId=setInterval(()=>{
+    const now=performance.now(), dt=now-last; last=now;
+    if(!G||!G.running||G.paused||G.locked||!G.seconds) return;
+    G.elapsed+=dt;
+    const lim=G.seconds*1000, left=lim-G.elapsed, bar=$('#timebar i');
+    bar.style.width=Math.max(0,left/lim*100)+'%';
+    bar.style.background=left<lim*.3?'var(--bad)':'var(--gold)';
+    if(left<lim*.3&&!G.warned){G.warned=true;$('#panel').classList.add('hurry');}
+    if(left<=0) judge(null,null);
+  },100);
+}
+function gameOver(){
+  G.running=false; ME.ton('crash',G.sound); collapse();
+  const h=G.blocks.length, secs=Math.round((performance.now()-G.t0)/1000);
+  const list=saveScore(h);
+  setTimeout(()=>{
+    const best=list.length?list[0].h:h;
+    $('#overEmoji').textContent=h>0&&h>=best&&list.some(e=>e.me)?'🏆':'💥';
+    $('#overText').textContent=`Eingestürzt bei ${h} ${h===1?'Block':'Blöcken'}!`;
+    $('#overSub').textContent=`${G.ok} richtig · ${G.bad} falsch · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} Minuten`+
+      (list.some(e=>e.me)&&list[0].me&&h>0?' · Neuer Rekord!':'');
+    $('#hsTable').innerHTML='<tr><td colspan="2" style="color:var(--muted)">Rekorde auf diesem Gerät (diese Aufgabenarten)</td></tr>'+
+      (list.length?list.map((e,i)=>`<tr class="${e.me?'me':''}"><td>${i+1}. ${MS.esc(e.n)}</td><td>${e.h}</td></tr>`).join(''):'<tr><td>noch keine</td><td></td></tr>');
+    $('#over').classList.remove('hidden');
+    renderBest();
+  },1500);
+}
+/* Rekorde je Aufgaben-Kombination */
+function hsKey(c){return [...c.cats].sort().join(',')+'|'+(c.startLevel||c.level)+'|'+(c.harder?1:0);}
+function saveScore(h){
+  const all=ME.load(HSKEY)||{}, k=hsKey(G);
+  const list=(all[k]||[]).map(e=>({n:e.n,h:e.h}));
+  if(h>0){ list.push({n:G.name||'Ohne Name',h,me:true}); list.sort((a,b)=>b.h-a.h); }
+  const top=list.slice(0,5);
+  all[k]=top.map(e=>({n:e.n,h:e.h})); ME.save(HSKEY,all);
+  return top;
+}
+function renderBest(){
+  const c=G||readCfg(), list=(ME.load(HSKEY)||{})[hsKey(c)]||[];
+  $('#best').textContent='Rekord '+(list.length?list[0].h:'–');
+}
+
+/* ---------- Einstellungen ---------- */
+function readCfg(){
+  const a=ME.readAuswahl();
+  return {name:$('#inName').value.trim(),cats:a.cats,level:a.level,harder:$('#chkHarder').checked,
+          seconds:+$('#selTime').value,sound:$('#chkSound').checked};
+}
+function summary(c){return `${ME.summary(c)}${c.harder?' · wird alle 10 Blöcke schwerer':''}`;}
+function openSetup(){
+  if(G&&G.running) G.paused=true;
+  $('#btnCancel').style.display=(G&&G.running)?'':'none';
+  $('#err').textContent=''; $('#setup').classList.remove('hidden');
+}
+function init(){
+  const saved=ME.load(KEY)||{};
+  ME.renderAuswahl($('#auswahl'),saved);
+  if(saved.name) $('#inName').value=saved.name;
+  if([0,10,20,30].includes(saved.seconds)) $('#selTime').value=saved.seconds;
+  if(typeof saved.harder==='boolean') $('#chkHarder').checked=saved.harder;
+  if(typeof saved.sound==='boolean') $('#chkSound').checked=saved.sound;
+  const u=ME.fromUrl();
+  if(u){
+    ME.renderAuswahl($('#auswahl'),u);
+    if(u.q.has('steigern')) $('#chkHarder').checked=u.q.get('steigern')==='1';
+    if(u.fest){
+      LOCKED=true; $('#cfgArea').hidden=true; $('#btnShare').style.display='none';
+      $('#fixedInfo').hidden=false; $('#fixedInfo').innerHTML='📌 <b>Festgelegt von deiner Lehrkraft:</b><br>'+MS.esc(summary(readCfg()));
+    }
+  }
+  renderBest();
+  document.addEventListener('change',e=>{if(e.target.closest('#setup'))renderBest();});
+  $('#choices').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i);});
+  document.addEventListener('keydown',e=>{
+    if(!$('#setup').classList.contains('hidden')||!$('#over').classList.contains('hidden')) return;
+    if(/^[1-9]$/.test(e.key)) choose(+e.key-1);
+  });
+  $('#btnStart').addEventListener('click',()=>{
+    const c=readCfg();
+    if(!c.cats.length){$('#err').textContent='Bitte mindestens eine Aufgabenart auswählen.';return;}
+    if(!LOCKED) ME.save(KEY,c); else ME.save(KEY,{...(ME.load(KEY)||{}),name:c.name,seconds:c.seconds,sound:c.sound});
+    if(G) G.running=false;
+    $('#setup').classList.add('hidden'); $('#over').classList.add('hidden');
+    ME.ton('ok',c.sound); start(c);
+  });
+  $('#btnCancel').addEventListener('click',()=>{$('#setup').classList.add('hidden');if(G&&G.running)G.paused=false;});
+  $('#btnMenu').addEventListener('click',openSetup);
+  $('#btnSettings').addEventListener('click',()=>{$('#over').classList.add('hidden');openSetup();});
+  $('#btnAgain').addEventListener('click',()=>{$('#over').classList.add('hidden');start(lastCfg);});
+  $('#btnShare').addEventListener('click',()=>ME.teilen({
+    dateiname:'rechenturm',
+    summary:()=>{const c=readCfg();return c.cats.length?summary(c):'– keine Aufgabenart ausgewählt –';},
+    check:()=>readCfg().cats.length?'':'Bitte zuerst mindestens eine Aufgabenart auswählen.',
+    params:()=>{const c=readCfg();return new URLSearchParams({arten:c.cats.join(','),stufe:c.level,steigern:c.harder?1:0});}
+  }));
+  metrics();
+  startTimer();
+}
+init();
+window.__rt={get G(){return G;},choose,judge};
+})();
+</script>
+</body>
+</html>

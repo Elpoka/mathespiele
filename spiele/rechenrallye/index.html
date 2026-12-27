@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1821">
+<title>Rechenrallye · Mathespiele</title>
+<meta name="description" content="Jede gelöste Aufgabe liefert einen Buchstaben – am Ende steht das Lösungswort.">
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<style>
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.4vmin,16px);padding:clamp(6px,1.4vmin,16px);width:100%;max-width:900px;margin:0 auto}
+/* ---------- Lösungswort ---------- */
+.word{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(3px,.8vmin,8px)}
+.slot{position:relative;width:clamp(26px,min(7vw,7vh),56px);aspect-ratio:4/5;border-radius:8px;background:#0d1720;border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(1rem,min(4.6vw,4.6vh),2rem);transition:all .25s}
+.slot small{position:absolute;top:1px;left:4px;font-size:.55rem;color:#6f8599;font-weight:600}
+.slot.now{border-color:var(--gold);box-shadow:0 0 0 3px #ffd84d44}
+.slot.filled{background:var(--panel2)}
+.slot.good{background:#1f5a36;border-color:var(--ok)}
+.slot.badl{background:#5a1f1f;border-color:var(--bad)}
+.slot.space{background:none;border:none;width:clamp(8px,2vw,20px)}
+.slot.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.25)}}
+/* ---------- Aufgabe ---------- */
+.panel{container-type:inline-size;flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,1vmin,10px);
+  background:var(--panel);border-radius:16px;padding:clamp(8px,1.6vmin,16px);border:clamp(3px,.5vmin,4px) solid #2a3e52;overflow:hidden}
+.station{flex:none;text-align:center;color:var(--muted);font-weight:700;font-size:clamp(.8rem,3.6cqw,1rem)}
+.panel .task{flex:none;font-size:clamp(1.3rem,9cqw,3.2rem);min-height:1.4em}
+.panel .task.eq{font-size:clamp(1.1rem,6.5cqw,2.6rem)}
+.panel .feedback{flex:none;font-size:clamp(.8rem,3.6cqw,1.1rem)}
+.panel .choices{flex:1;min-height:clamp(120px,26vh,240px)}
+.choices button.picked{background:var(--blue);color:#fff}
+.choices.done button.picked{opacity:1!important}
+.kbhint{flex:none;color:var(--muted);font-size:.78rem;text-align:center}
+.bigword{font-size:clamp(1.6rem,7vw,3rem);font-weight:900;letter-spacing:.12em;text-align:center;margin:6px 0 10px;word-break:break-all}
+.bigword .x{color:var(--bad);text-decoration:underline}
+.preview{color:var(--muted);font-size:.9rem;margin:-6px 0 12px}
+.wordrow{display:flex;gap:8px}
+.wordrow input{flex:1;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+@media (max-height:520px){.topbar h1,.kbhint{display:none}.panel .choices{min-height:0}}
+
+/* ---------- Druckansicht ---------- */
+#printArea{display:none}
+@media print{
+  @page{margin:12mm}
+  html,body,body.app{height:auto!important;overflow:visible!important;display:block!important;background:#fff!important;color:#000!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block;font-family:Arial,sans-serif;color:#000}
+  #printArea h1{font-size:18pt;margin:0 0 4pt}
+  #printArea .hint{font-size:10pt;margin:0 0 10pt}
+  .pcards{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+  .pcard{border:1.5pt solid #000;border-radius:3mm;padding:4mm;break-inside:avoid;page-break-inside:avoid}
+  .pcard h3{margin:0 0 2mm;font-size:11pt}
+  .pcard .ptask{font-size:16pt;font-weight:bold;text-align:center;margin:2mm 0 3mm}
+  .pcard .ptask sup{font-size:.6em}
+  .pcard .ptask i{font-family:"Times New Roman",serif}
+  .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5mm}
+  .pgrid div{border:.8pt solid #666;border-radius:1.5mm;padding:1.5mm;text-align:center;font-size:12pt}
+  .pgrid b{display:inline-block;min-width:5mm;margin-left:2mm;border-left:.8pt solid #999;padding-left:2mm}
+  .gap{border:1pt dashed #000!important;color:#000!important}
+  .laufzettel{margin-top:6mm;break-inside:avoid}
+  .laufzettel table{border-collapse:collapse}
+  .laufzettel td{border:1pt solid #000;width:11mm;height:12mm;text-align:center;vertical-align:top;font-size:7pt}
+  .solution{break-before:page;page-break-before:always}
+  .solution table{border-collapse:collapse;width:100%;font-size:10.5pt}
+  .solution td,.solution th{border:.8pt solid #888;padding:1.5mm 2mm;text-align:left}
+  .solution sup{font-size:.6em}
+}
+</style>
+</head>
+<body class="app">
+
+<div class="topbar">
+  <a href="../../" title="Zur Spieleauswahl">← Spiele</a>
+  <h1>🔤 RECHENRALLYE</h1>
+  <span class="grow"></span>
+  <span class="stat" id="clock">0:00</span>
+  <button class="small" id="btnMenu">Menü</button>
+</div>
+
+<main>
+  <div class="word" id="word"></div>
+  <section class="panel" id="panel">
+    <div class="station" id="station">&nbsp;</div>
+    <div class="task" id="task">&nbsp;</div>
+    <div class="feedback" id="feedback"></div>
+    <div class="choices" id="choices"></div>
+    <div class="kbhint">Tastatur: Ziffern 1–9 (Position)</div>
+  </section>
+</main>
+
+<!-- Lehrkraft: Rallye vorbereiten -->
+<div class="modal" id="setup">
+  <div class="card">
+    <h2>🔤 Rechenrallye</h2>
+    <p>Jede Aufgabe ist eine Station. Jede der 9 Antworten gehört zu einem Buchstaben, nur die richtige liefert den passenden. Wer alles richtig löst, erhält das <b>Lösungswort</b>.<br>
+    Alle Gruppen mit demselben Link bekommen <b>dieselben Aufgaben</b>. Die Rallye geht auch auf Papier: Druck dir die Stationskarten und das Lösungsblatt aus.</p>
+    <label class="f" for="inWord">Lösungswort (eine Station pro Buchstabe, 3–24 Buchstaben)</label>
+    <div class="wordrow"><input type="text" id="inWord" maxlength="30" spellcheck="false" autocomplete="off"><button class="btn sec" id="btnRandomWord" title="Zufälliges Wort">🎲</button></div>
+    <div class="err" id="wordErr"></div>
+    <div id="auswahl"></div>
+    <div class="chips" style="margin-bottom:8px">
+      <label><input type="checkbox" id="chkFeedback"> Sofort zeigen, ob eine Antwort richtig war</label>
+      <label><input type="checkbox" id="chkSound" checked> Töne</label>
+    </div>
+    <p class="preview" id="preview"></p>
+    <div class="err" id="err"></div>
+    <div class="actions">
+      <button class="btn sec" id="btnNewTasks" title="Andere Aufgaben mit denselben Einstellungen">🔀 Andere Aufgaben</button>
+      <button class="btn sec" id="btnPrint">🖨 Stationskarten &amp; Lösung drucken</button>
+      <button class="btn sec" id="btnShare">🔗 Link &amp; QR-Code für Schüler</button>
+      <span class="spacer"></span>
+      <button class="btn sec" id="btnCancel" style="display:none">Weiterspielen</button>
+      <button class="btn" id="btnStart">Selbst ausprobieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- Schüler: Start -->
+<div class="modal hidden" id="studentStart">
+  <div class="card">
+    <h2>🔤 Rechenrallye</h2>
+    <p id="studentInfo"></p>
+    <label class="f" for="inGroup">Name eurer Gruppe</label>
+    <input type="text" id="inGroup" maxlength="24" placeholder="z. B. Team Pythagoras" style="margin-bottom:14px">
+    <div class="chips" style="margin-bottom:14px"><label><input type="checkbox" id="chkSound2" checked> Töne</label></div>
+    <div class="actions"><a class="btn sec" href="../../">Alle Spiele</a><span class="spacer"></span><button class="btn" id="btnGo">Los geht's!</button></div>
+  </div>
+</div>
+
+<!-- Ende -->
+<div class="modal hidden" id="over">
+  <div class="card">
+    <div class="big-emoji" id="overEmoji">🎉</div>
+    <h2 id="overText" style="text-align:center"></h2>
+    <div class="bigword" id="overWord"></div>
+    <p id="overSub" style="text-align:center"></p>
+    <div class="actions"><a class="btn sec" href="../../">Alle Spiele</a><button class="btn sec" id="btnRestart">Von vorne</button><button class="btn" id="btnRedo">Falsche Stationen neu lösen</button></div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script src="../../gemeinsam/qrcode.min.js"></script>
+<script src="../../gemeinsam/aufgaben.js"></script>
+<script src="../../gemeinsam/einstellungen.js"></script>
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const KEY='mathespiele-rechenrallye';
+const ALPHA='ABCDEFGHIJKLMNOPRSTUVWZ'.split('');            // ohne Q, X, Y – sieht in Wörtern seltsam aus
+const WORDS=['POTENZ','WURZEL','PRIMZAHL','PARABEL','MATHEMATIK','GLEICHUNG','FUNKTION','VARIABLE','DREIECK','KREISZAHL',
+  'QUADRAT','EXPONENT','PYTHAGORAS','PROZENT','VOLUMEN','KOPFRECHNEN','HYPOTENUSE','ZAHLENSTRAHL','RECHENKÖNIG','TEILER','SUMME','PRODUKT'];
+let R=null, STUDENT=false, cfgCache=null;
+
+/* ---------- Wort & Link-Kodierung ---------- */
+const isLetter=c=>/[A-ZÄÖÜ]/.test(c);
+function cleanWord(w){return w.toUpperCase().replace(/ß/g,'SS').replace(/[^A-ZÄÖÜ ]/g,'').replace(/\s+/g,' ').trim();}
+function encWord(word,seed){
+  const b=[...new TextEncoder().encode(word)], k=MS.rng(seed^0x5a17);
+  const x=b.map(v=>v^Math.floor(k()*256));
+  return btoa(String.fromCharCode(...x)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decWord(s,seed){
+  try{
+    const bin=atob(s.replace(/-/g,'+').replace(/_/g,'/')), k=MS.rng(seed^0x5a17);
+    const b=Uint8Array.from([...bin].map(c=>c.charCodeAt(0)^Math.floor(k()*256)));
+    const w=cleanWord(new TextDecoder().decode(b));
+    return w.replace(/ /g,'').length>=1?w:null;
+  }catch(e){return null;}
+}
+
+/* ---------- Stationen erzeugen (gleicher Startwert → gleiche Aufgaben) ---------- */
+function buildStations(cfg,round){
+  const letters=[...cfg.word].filter(isLetter);
+  return MS.withSeed((cfg.seed+round*7919)>>>0,()=>{
+    const used=new Set();
+    return letters.map(L=>{
+      const t=makeTask(cfg.cats,cfg.level,used), ch=makeChoices(t);
+      const wrongs=shuffle(ALPHA.filter(x=>x!==L)); let wi=0;
+      return {task:t,choices:ch,letters:ch.map(v=>v===t.answer?L:wrongs[wi++]),letter:L};
+    });
+  });
+}
+
+/* ---------- Spiel ---------- */
+function renderWord(){
+  let k=0;
+  $('#word').innerHTML=[...R.word].map(c=>{
+    if(!isLetter(c)) return '<div class="slot space"></div>';
+    const i=k++, got=R.got[i];
+    let cls='slot';
+    if(got!=null) cls+=' filled';
+    if(i===R.cur&&R.running) cls+=' now';
+    if(R.marks&&got!=null) cls+=R.ok[i]?' good':' badl';
+    return `<div class="${cls}" data-i="${i}"><small>${i+1}</small>${got!=null?got:''}</div>`;
+  }).join('');
+}
+function start(cfg){
+  cfgCache=cfg;
+  const st=buildStations(cfg,0);
+  R={...cfg,st,got:st.map(()=>null),ok:st.map(()=>false),queue:st.map((_,i)=>i),cur:0,round:0,running:true,paused:false,
+     t0:performance.now(),pausedMs:0,marks:cfg.feedback,attempts:0};
+  startClock(); nextStation();
+}
+function nextStation(){
+  if(!R.queue.length){ finish(); return; }
+  R.cur=R.queue[0];
+  const S=R.st[R.cur], n=R.st.length;
+  $('#station').textContent=`Station ${R.cur+1} von ${n}`+(R.round?` · Runde ${R.round+1}`:'');
+  const tk=$('#task'); tk.innerHTML=MS.taskHtml(S.task); tk.className='task'+(S.task.eq?' eq':'');
+  $('#feedback').textContent=''; $('#feedback').className='feedback';
+  const box=$('#choices'); box.className='choices';
+  box.innerHTML=S.choices.map((v,i)=>`<button data-i="${i}"><small>${i+1}</small>${MS.fmt(v)}</button>`).join('');
+  R.locked=false; renderWord();
+}
+function choose(i){
+  if(!R||!R.running||R.locked||R.paused||i<0||i>8) return;
+  R.locked=true; R.attempts++;
+  const S=R.st[R.cur], v=S.choices[i], ok=v===S.task.answer, L=S.letters[i], btns=[...$('#choices').children];
+  R.got[R.cur]=L; R.ok[R.cur]=ok;
+  const gap=$('#task .gap'); if(gap) gap.textContent=MS.fmt(v);
+  if(R.feedback){
+    btns[S.choices.indexOf(S.task.answer)].classList.add('right'); if(!ok) btns[i].classList.add('wrong');
+    $('#choices').classList.add('done');
+    $('#feedback').className='feedback '+(ok?'ok':'bad');
+    $('#feedback').innerHTML=ok?`Richtig! Buchstabe <b>${L}</b>`:`Leider falsch – Buchstabe <b>${L}</b>. Richtig: ${MS.solution(S.task)}`;
+    ME.ton(ok?'ok':'bad',R.sound);
+  }else{
+    btns[i].classList.add('picked'); $('#choices').classList.add('done');
+    $('#feedback').className='feedback'; $('#feedback').innerHTML=`Buchstabe <b>${L}</b> notiert.`;
+    ME.ton('pull',R.sound);
+  }
+  R.queue.shift(); renderWord();
+  const slot=document.querySelector(`.slot[data-i="${R.cur}"]`); if(slot){slot.classList.add('pop');}
+  const r=R; setTimeout(()=>{if(R===r&&R.running)nextStation();},R.feedback&&!ok?2200:900);
+}
+function finish(){
+  R.running=false; renderWord();
+  const wrong=R.ok.map((o,i)=>o?null:i).filter(i=>i!=null);
+  let k=0;
+  const shown=[...R.word].map(c=>{if(!isLetter(c))return '&nbsp; ';const i=k++;return R.ok[i]?R.got[i]:`<span class="x">${R.got[i]}</span>`;}).join('');
+  const secs=elapsed();
+  if(!wrong.length){
+    ME.ton('win',R.sound);
+    $('#overEmoji').textContent='🎉';
+    $('#overText').textContent=(R.group?R.group+': ':'')+'Lösungswort gefunden!';
+    $('#overWord').innerHTML=MS.esc(R.word);
+    $('#overSub').textContent=`Alle ${R.st.length} Stationen richtig · Zeit ${fmtTime(secs)} · ${R.attempts} Antworten`;
+    $('#btnRedo').style.display='none';
+  }else{
+    $('#overEmoji').textContent='🤔';
+    $('#overText').textContent=`Euer Wort – ergibt es schon Sinn?`;
+    $('#overWord').innerHTML=shown;
+    $('#overSub').textContent=`${wrong.length} ${wrong.length===1?'Station ist':'Stationen sind'} noch falsch (rot markiert). Löst sie mit neuen Aufgaben noch einmal!`;
+    $('#btnRedo').style.display=''; $('#btnRedo').textContent=`Falsche Stationen neu lösen (${wrong.length})`;
+    R.marks=true; renderWord();
+  }
+  $('#over').classList.remove('hidden');
+}
+function redo(){
+  $('#over').classList.add('hidden');
+  R.round++;
+  const fresh=buildStations(R,R.round);
+  const wrong=R.ok.map((o,i)=>o?null:i).filter(i=>i!=null);
+  wrong.forEach(i=>{R.st[i]=fresh[i];R.got[i]=null;});
+  R.queue=wrong; R.running=true; R.marks=R.feedback;
+  nextStation();
+}
+/* Uhr (läuft nicht, solange das Menü offen ist) */
+let clockId=null, pauseAt=0;
+const elapsed=()=>Math.floor((performance.now()-R.t0-R.pausedMs)/1000);
+const fmtTime=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function startClock(){clearInterval(clockId);clockId=setInterval(()=>{if(R&&R.running&&!R.paused)$('#clock').textContent=fmtTime(elapsed());},250);}
+function pause(on){if(!R)return;if(on&&!R.paused){R.paused=true;pauseAt=performance.now();}else if(!on&&R.paused){R.paused=false;R.pausedMs+=performance.now()-pauseAt;}}
+
+/* ---------- Lehrkraft-Dialog ---------- */
+function readCfg(){
+  const a=ME.readAuswahl();
+  return {word:cleanWord($('#inWord').value),cats:a.cats,level:a.level,feedback:$('#chkFeedback').checked,
+          sound:$('#chkSound').checked,seed:cfgCache?cfgCache.seed:randomSeed(),group:''};
+}
+const randomSeed=()=>Math.floor(Math.random()*900000)+100000;
+function validate(c){
+  const n=[...c.word].filter(isLetter).length;
+  if(n<3) return 'Das Lösungswort braucht mindestens 3 Buchstaben.';
+  if(n>24) return 'Höchstens 24 Buchstaben (eine Station pro Buchstabe).';
+  if(!c.cats.length) return 'Bitte mindestens eine Aufgabenart auswählen.';
+  return '';
+}
+function updatePreview(){
+  const c=readCfg(), n=[...c.word].filter(isLetter).length, e=validate(c);
+  $('#wordErr').textContent=n&&(n<3||n>24)?e:'';
+  $('#preview').textContent=n?`${n} Stationen · ${c.cats.length?ME.summary(c):'keine Aufgabenart'}${c.feedback?' · mit Sofort-Rückmeldung':''}`:'';
+  ME.save(KEY,{word:$('#inWord').value,cats:c.cats,level:c.level,feedback:c.feedback,sound:c.sound,seed:cfgCache.seed});
+}
+function printSheets(c){
+  const st=buildStations(c,0);
+  const card=(S,i)=>`<div class="pcard"><h3>Station ${i+1}</h3><div class="ptask">${MS.taskHtml(S.task)}</div>
+    <div class="pgrid">${S.choices.map((v,j)=>`<div>${MS.fmt(v)}<b>${S.letters[j]}</b></div>`).join('')}</div></div>`;
+  let k=0;
+  const lz=[...c.word].map(ch=>isLetter(ch)?`<td>${++k}</td>`:'<td style="border:none;width:5mm"></td>').join('');
+  $('#printArea').innerHTML=`
+    <h1>Rechenrallye – Stationskarten</h1>
+    <p class="hint">Löse jede Aufgabe. Hinter der richtigen Antwort steht ein Buchstabe – trage ihn auf dem Laufzettel ein. Am Ende ergibt sich das Lösungswort.
+    (${MS.esc(ME.summary(c))})</p>
+    <div class="pcards">${st.map(card).join('')}</div>
+    <div class="laufzettel"><h3>Laufzettel – Name: ______________________</h3><table><tr>${lz}</tr></table></div>
+    <div class="solution"><h1>Lösungsblatt (Lehrkraft)</h1>
+      <p class="hint">Lösungswort: <b>${MS.esc(c.word)}</b> · Aufgaben-Nr. ${c.seed}</p>
+      <table><tr><th>Station</th><th>Aufgabe mit Lösung</th><th>Buchstabe</th></tr>
+      ${st.map((S,i)=>`<tr><td>${i+1}</td><td>${MS.solution(S.task)}</td><td><b>${S.letter}</b></td></tr>`).join('')}</table></div>`;
+  window.print();
+}
+function openMenu(){
+  if(R&&R.running) pause(true);
+  if(STUDENT){ $('#studentStart').classList.remove('hidden'); $('#btnGo').textContent=R&&R.running?'Weiter':'Los geht\'s!'; return; }
+  $('#btnCancel').style.display=(R&&R.running)?'':'none';
+  $('#err').textContent=''; $('#setup').classList.remove('hidden');
+}
+
+function init(){
+  const q=new URLSearchParams(location.search), u=ME.fromUrl();
+  const seedQ=+q.get('s'), wordQ=q.get('w')&&seedQ?decWord(q.get('w'),seedQ):null;
+  $('#choices').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i);});
+  document.addEventListener('keydown',e=>{
+    if([...document.querySelectorAll('.modal')].some(m=>!m.classList.contains('hidden'))) return;
+    if(/^[1-9]$/.test(e.key)) choose(+e.key-1);
+  });
+  $('#btnMenu').addEventListener('click',openMenu);
+  $('#btnRedo').addEventListener('click',redo);
+  $('#btnRestart').addEventListener('click',()=>{$('#over').classList.add('hidden');start({...cfgCache});});
+
+  if(u&&wordQ){
+    /* ---------- Schüler-Modus ---------- */
+    STUDENT=true;
+    cfgCache={word:wordQ,cats:u.cats,level:u.level,seed:seedQ,feedback:q.get('rm')==='1',sound:true,group:''};
+    const n=[...wordQ].filter(isLetter).length;
+    $('#studentInfo').innerHTML=`Eure Lehrkraft hat eine Rallye mit <b>${n} Stationen</b> vorbereitet.<br>Aufgaben: ${MS.esc(ME.summary(u))}.<br>
+      Jede richtige Antwort liefert einen Buchstaben des Lösungsworts.${cfgCache.feedback?' Ihr seht sofort, ob eine Antwort richtig war.':' Ob alles stimmt, seht ihr erst am Ende – am Lösungswort!'}`;
+    $('#setup').classList.add('hidden'); $('#studentStart').classList.remove('hidden');
+    $('#btnGo').addEventListener('click',()=>{
+      $('#studentStart').classList.add('hidden');
+      if(R&&R.running){pause(false);return;}
+      cfgCache.group=$('#inGroup').value.trim(); cfgCache.sound=$('#chkSound2').checked;
+      start({...cfgCache});
+    });
+    $('#btnRestart').style.display='none';
+    // Platzhalter-Wortfelder
+    R={word:wordQ,got:[...wordQ].filter(isLetter).map(()=>null),ok:[],cur:-1,running:false}; renderWord(); R=null;
+    return;
+  }
+
+  /* ---------- Lehrkraft-Modus ---------- */
+  const saved=ME.load(KEY)||{};
+  cfgCache={seed:saved.seed||randomSeed()};
+  $('#inWord').value=saved.word||pick(WORDS);
+  ME.renderAuswahl($('#auswahl'),u||saved);
+  if(typeof saved.feedback==='boolean') $('#chkFeedback').checked=saved.feedback;
+  if(typeof saved.sound==='boolean') $('#chkSound').checked=saved.sound;
+  $('#setup').addEventListener('input',updatePreview); $('#setup').addEventListener('change',updatePreview);
+  $('#btnRandomWord').addEventListener('click',()=>{let w;do{w=pick(WORDS);}while(w===cleanWord($('#inWord').value));$('#inWord').value=w;updatePreview();});
+  $('#btnNewTasks').addEventListener('click',()=>{cfgCache.seed=randomSeed();updatePreview();$('#err').textContent='Neue Aufgaben gewürfelt (gilt für Link und Druck).';});
+  $('#btnPrint').addEventListener('click',()=>{const c=readCfg(),e=validate(c);if(e){$('#err').textContent=e;return;}printSheets(c);});
+  $('#btnStart').addEventListener('click',()=>{
+    const c=readCfg(),e=validate(c); if(e){$('#err').textContent=e;return;}
+    $('#setup').classList.add('hidden'); $('#over').classList.add('hidden');
+    ME.ton('ok',c.sound); start(c);
+  });
+  $('#btnCancel').addEventListener('click',()=>{$('#setup').classList.add('hidden');pause(false);});
+  $('#btnShare').addEventListener('click',()=>ME.teilen({
+    dateiname:'rechenrallye', noLock:true,
+    summary:()=>{const c=readCfg();return `${[...c.word].filter(isLetter).length} Stationen · ${c.cats.length?ME.summary(c):'–'}${c.feedback?' · Sofort-Rückmeldung':''} (Lösungswort ist im Link versteckt)`;},
+    check:()=>validate(readCfg()),
+    params:()=>{const c=readCfg();const p=new URLSearchParams({arten:c.cats.join(','),stufe:c.level,s:c.seed,w:encWord(c.word,c.seed)});if(c.feedback)p.set('rm','1');return p;}
+  }));
+  updatePreview();
+  R={word:cleanWord($('#inWord').value),got:[],ok:[],cur:-1,running:false}; R.got=[...R.word].filter(isLetter).map(()=>null); renderWord(); R=null;
+}
+init();
+window.__rr={get R(){return R;},choose,buildStations,encWord,decWord};
+})();
+</script>
+</body>
+</html>
