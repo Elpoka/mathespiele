@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1821">
+<title>Mathespiele</title>
+<meta name="description" content="Kleine Mathespiele für den Unterricht – direkt im Browser, ohne Anmeldung.">
+<style>
+:root{--bg:#13202b;--panel:#1c2b39;--panel2:#24374a;--text:#eef3f7;--muted:#9fb1c1;--accent:#ffd84d;--ok:#35c46d;--blue:#2f6fde}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+header{background:#0e1821;padding:clamp(18px,4vw,40px) clamp(16px,4vw,48px) clamp(16px,3vw,28px)}
+header h1{margin:0;font-size:clamp(1.8rem,5vw,2.8rem);letter-spacing:.01em}
+header p{margin:.4em 0 0;color:var(--muted);font-size:clamp(.95rem,2.2vw,1.1rem);max-width:60ch;line-height:1.45}
+main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:clamp(14px,3vw,32px)}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.filter button{font:inherit;cursor:pointer;background:var(--panel2);color:var(--text);border:2px solid transparent;border-radius:999px;padding:6px 14px;font-size:.92rem}
+.filter button.on{border-color:var(--accent);color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:clamp(14px,2vw,22px)}
+.card{background:var(--panel);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit;
+  border:2px solid transparent;transition:transform .15s,border-color .15s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--blue);outline:none}
+.card .pic{aspect-ratio:5/3;background:#0e1821;display:flex;align-items:center;justify-content:center}
+.card .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.card .pic span{font-size:4rem}
+.card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card h2{margin:0;font-size:1.3rem}
+.card p{margin:0;color:var(--muted);line-height:1.45}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:#c5d3df}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{background:var(--panel2);color:#c5d3df;border-radius:999px;padding:3px 9px;font-size:.78rem}
+.play{margin-top:auto;align-self:flex-start;background:var(--ok);color:#06210f;font-weight:800;border-radius:12px;padding:10px 18px}
+.card.soon{border:2px dashed #33475a;justify-content:center;align-items:center;text-align:center;padding:28px;color:var(--muted);min-height:200px}
+.card.soon:hover{transform:none;border-color:#33475a}
+.empty{color:var(--muted)}
+footer{color:var(--muted);font-size:.85rem;text-align:center;padding:20px 16px 28px;line-height:1.5}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎲 Mathespiele</h1>
+  <p>Kleine Spiele zum Üben im Mathematikunterricht. Sie laufen direkt im Browser – auf Handy, Tablet, Computer oder am Beamer, ohne Anmeldung und ohne Installation.</p>
+</header>
+<main>
+  <div class="filter" id="filter" aria-label="Nach Thema filtern"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<footer>
+  Es werden keine Daten an einen Server geschickt. Einstellungen merkt sich nur der eigene Browser.<br>
+  <a href="https://github.com/Elpoka/mathespiele">Quelltext auf GitHub</a>
+</footer>
+
+<script src="spiele.js"></script>
+<script>
+"use strict";
+const spiele = window.SPIELE || [];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let thema = null;
+
+function renderFilter(){
+  const alle = [...new Set(spiele.flatMap(s => s.themen || []))];
+  const box = document.getElementById("filter");
+  if (spiele.length < 2) { box.hidden = true; return; }   // Filter erst sinnvoll ab 2 Spielen
+  box.innerHTML = [`<button data-t="" class="${thema ? "" : "on"}">Alle</button>`]
+    .concat(alle.map(t => `<button data-t="${esc(t)}" class="${t === thema ? "on" : ""}">${esc(t)}</button>`)).join("");
+}
+function renderGrid(){
+  const liste = spiele.filter(s => !thema || (s.themen || []).includes(thema));
+  document.getElementById("grid").innerHTML = liste.map(s => `
+    <a class="card" href="${esc(s.pfad)}">
+      <div class="pic">${s.vorschau ? `<img src="${esc(s.vorschau)}" alt="">` : "<span>🎲</span>"}</div>
+      <div class="body">
+        <h2>${esc(s.titel)}</h2>
+        <p>${esc(s.beschreibung)}</p>
+        <div class="meta">${s.spieler ? `<span>👥 ${esc(s.spieler)}</span>` : ""}${s.dauer ? `<span>⏱ ${esc(s.dauer)}</span>` : ""}</div>
+        <div class="tags">${(s.themen || []).map(t => `<span>${esc(t)}</span>`).join("")}</div>
+        <span class="play">Spielen ▶</span>
+      </div>
+    </a>`).join("")
+    + (thema ? "" : `<div class="card soon">Weitere Spiele folgen …</div>`)
+    + (liste.length ? "" : `<p class="empty">Zu diesem Thema gibt es noch kein Spiel.</p>`);
+}
+document.getElementById("filter").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  thema = b.dataset.t || null; renderFilter(); renderGrid();
+});
+renderFilter(); renderGrid();
+</script>
+</body>
+</html>
